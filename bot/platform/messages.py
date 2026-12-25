@@ -1,6 +1,7 @@
 import asyncio
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from typing import Final
 
 import aiohttp
@@ -9,8 +10,20 @@ import stoat
 from bot.platform.errors import ForbiddenError, MissingError, PlatformError
 
 REQUEST_ERRORS: Final = (stoat.HTTPException, aiohttp.ClientError, OSError)
-POST_TIMEOUT: Final = 30
+REQUEST_TIMEOUT: Final = 30
 """stoat.py waits out rate limits, which could otherwise leave someone with no answer."""
+
+
+@dataclass(frozen=True)
+class Card:
+    title: str
+    description: str
+    colour: str
+
+    def to_embed(self) -> stoat.SendableEmbed:
+        return stoat.SendableEmbed(
+            title=self.title, description=self.description, color=self.colour
+        )
 
 
 class Platform:
@@ -20,37 +33,60 @@ class Platform:
         self.http = http
 
     async def post_card(
-        self,
-        channel_id: str,
-        title: str,
-        description: str,
-        *,
-        colour: str,
-        vote_emoji: Sequence[str],
+        self, channel_id: str, card: Card, *, vote_emoji: Sequence[str] = ()
     ) -> str:
-        """Return the ID of the new message. People can only react with vote_emoji."""
-        embed = stoat.SendableEmbed(title=title, description=description, color=colour)
-        votes = stoat.MessageInteractions(list(vote_emoji), restrict_reactions=True)
-        async with translate_errors(), asyncio.timeout(POST_TIMEOUT):
+        """Return the ID of the new message. With vote_emoji, no others can be used."""
+        votes = None
+        if vote_emoji:
+            votes = stoat.MessageInteractions(list(vote_emoji), restrict_reactions=True)
+
+        async with translate_errors(REQUEST_TIMEOUT):
             message = await self.http.send_message(
-                channel_id, embeds=[embed], interactions=votes
+                channel_id, embeds=[card.to_embed()], interactions=votes
             )
 
         return message.id
 
+    async def edit_card(self, channel_id: str, message_id: str, card: Card) -> None:
+        async with translate_errors(REQUEST_TIMEOUT):
+            await self.http.edit_message(channel_id, message_id, embeds=[card.to_embed()])
+
+    async def delete_card(self, channel_id: str, message_id: str) -> None:
+        async with translate_errors(REQUEST_TIMEOUT):
+            await self.http.delete_message(channel_id, message_id)
+
+    async def count_votes(
+        self, channel_id: str, message_id: str, emoji: Sequence[str]
+    ) -> list[int]:
+        """Return the votes for each emoji, without the bot's own."""
+        async with translate_errors(REQUEST_TIMEOUT):
+            message = await self.http.get_message(channel_id, message_id)
+
+        # The bot posted the card, so it is the author
+        return [
+            len(set(message.reactions.get(each, ())) - {message.author_id})
+            for each in emoji
+        ]
+
+    async def clear_votes(self, channel_id: str, message_id: str) -> None:
+        async with translate_errors(REQUEST_TIMEOUT):
+            await self.http.clear_reactions(channel_id, message_id)
+
     async def remove_vote(
         self, channel_id: str, message_id: str, user_id: str, emoji: str
     ) -> None:
-        async with translate_errors():
+        # No timeout, as a busy suggestion can have many of these waiting
+        async with translate_errors(timeout=None):
             await self.http.remove_reactions_from_message(
                 channel_id, message_id, emoji, user=user_id
             )
 
 
 @asynccontextmanager
-async def translate_errors() -> AsyncGenerator[None]:
+async def translate_errors(timeout: float | None) -> AsyncGenerator[None]:  # noqa: ASYNC109
     try:
-        yield
+        async with asyncio.timeout(timeout):
+            yield
 
     except stoat.NotFound as error:
         raise MissingError(str(error)) from error

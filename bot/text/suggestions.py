@@ -1,8 +1,11 @@
 import string
 from datetime import datetime
 
+from bot.models import Suggestion
+
 # A card shares Stoat's 2,000 byte limit between everything on it
 MAX_SUGGESTION_BYTES = 1000
+MAX_REASON_BYTES = 250
 MAX_NAME_BYTES = 40
 
 SENT_TITLE = "Suggestion Sent"
@@ -30,9 +33,9 @@ def describe_cooldown(seconds: int) -> str:
     return f"Ahh man so fast! You must wait {seconds} {unit} to run this command again."
 
 
-def describe_too_long(excess: int) -> str:
+def describe_too_long(what: str, excess: int) -> str:
     return (
-        f"Your suggestion is too long. Please shorten it by {excess} characters. "
+        f"Your {what} is too long. Please shorten it by {excess} characters. "
         "Emoji and accented letters count as more than one."
     )
 
@@ -48,16 +51,44 @@ def describe_card_title(suggestion_id: str) -> str:
     return f"Suggestion ID: {suggestion_id}"
 
 
-def describe_card(
-    *, author_id: str, author_name: str, state: str, created_at: datetime, text: str
-) -> str:
-    # The suggestion goes last, as an unclosed code block would hide what's below it
-    return (
-        f"**Submitter**\n{describe_person(author_id, author_name)}\n\n"
-        f"**Status**\n{state.capitalize()} | "
-        f"Created <t:{int(created_at.timestamp())}:R>\n\n"
-        f"**Suggestion**\n{show_link_addresses(text)}"
+def describe_card(suggestion: Suggestion) -> str:
+    status = (
+        f"{suggestion.state.capitalize()} | Created {tell_time(suggestion.created_at)}"
     )
+    parts = [
+        ("Submitter", describe_person(suggestion.author_id, suggestion.author_name)),
+    ]
+    if (
+        suggestion.resolved_by_id
+        and suggestion.resolved_by_name
+        and suggestion.claimed_at
+    ):
+        status += f" | Resolved {tell_time(suggestion.claimed_at)}"
+        staff = describe_person(suggestion.resolved_by_id, suggestion.resolved_by_name)
+        results = describe_results(suggestion.up_votes or 0, suggestion.down_votes or 0)
+        parts += [("Status", status), ("Resolved By", staff), ("Results", results)]
+
+    else:
+        parts.append(("Status", status))
+
+    # What people wrote goes last, as an unclosed code block would hide what's below it
+    if suggestion.reason:
+        parts.append(("Resolution Note", show_link_addresses(suggestion.reason)))
+
+    parts.append(("Suggestion", show_link_addresses(suggestion.text)))
+    return "\n\n".join(f"**{heading}**\n{text}" for heading, text in parts)
+
+
+def tell_time(time: datetime) -> str:
+    return f"<t:{int(time.timestamp())}:R>"
+
+
+def describe_results(up: int, down: int) -> str:
+    if up + down == 0:
+        return "No votes"
+
+    approval = round(100 * up / (up + down))
+    return f"👍: **{up}**\n👎: **{down}**\nApproval: **{approval}%**"
 
 
 def describe_person(user_id: str, name: str) -> str:

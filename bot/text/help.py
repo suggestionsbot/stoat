@@ -3,6 +3,11 @@ from bot.text import links
 TITLE = "Suggestions"
 HELP_COMMAND = "Shows this message"
 SUGGEST_COMMAND = "Sends a suggestion for people to vote on"
+STAFF_COMMANDS = {
+    "approve <suggestion ID> [reason]": "Approves a suggestion",
+    "reject <suggestion ID> [reason]": "Rejects a suggestion",
+}
+STAFF_TIP = "You can also reply to a suggestion instead of typing its ID."
 CONFIG_COMMANDS = {
     "config": "Shows the settings and any permissions I'm missing",
     "config suggestions <channel>": "Sets where suggestions are posted",
@@ -22,6 +27,10 @@ def describe_commands(prefix: str) -> str:
         [
             f"`{prefix}help` {HELP_COMMAND}",
             f"`{prefix}suggest <text>` {SUGGEST_COMMAND}",
+            "",
+            "**For people with Manage Messages**",
+            *(f"`{prefix}{usage}` {does}" for usage, does in STAFF_COMMANDS.items()),
+            STAFF_TIP,
             "",
             "**For people with Manage Server**",
             *(f"`{prefix}{usage}` {does}" for usage, does in CONFIG_COMMANDS.items()),

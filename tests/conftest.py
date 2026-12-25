@@ -11,11 +11,14 @@ from sqlalchemy import text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from bot import container
+from bot.cache.config import CachedConfig
 from bot.client import SuggestionsBot
 from bot.container import create_manager
 from bot.database import create_engine, run_migrations
 from bot.settings import Settings, load_settings
-from tests.servers import add_member, add_server
+from tests.servers import IDEAS, SERVER, add_member, add_server
+from tests.suggestions import FakePlatform
 
 SERVER_URL = os.environ.get(
     "TEST_DATABASE_URL",
@@ -73,3 +76,16 @@ def server(bot):
 @pytest.fixture
 def manager(bot, server):
     return add_member(bot, "MANAGER", ["MANAGERS"])
+
+
+@pytest.fixture
+def platform(monkeypatch):
+    platform = FakePlatform()
+    monkeypatch.setattr(container, "Platform", lambda http: platform)
+    return platform
+
+
+@pytest.fixture
+async def member(bot, server, platform):
+    await bot.cache.set(SERVER, CachedConfig(suggestions_channel_id=IDEAS))
+    return add_member(bot, "MEMBER", [])

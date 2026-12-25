@@ -149,7 +149,8 @@ uv run alembic upgrade head
 - Reactions are the only record of votes until a suggestion is resolved. Don't add a votes table.
 - When someone votes the other way, remove their old reaction.
 - Count every vote except the bot's own reactions. Don't check whether voters are still in the server.
-- Resolving must be safe to run again. Save each step as it finishes and skip the finished ones.
+- Resolving must be safe to run again. Save only the claim until the result is published, then save everything else at
+  once. After that, save each step as it finishes and skip the finished ones.
 - Save vote totals before removing reactions, and never recount once they are saved.
 - When a suggestion's message is deleted, mark the suggestion as deleted. Ignore deletions made by the bot itself while
   resolving.

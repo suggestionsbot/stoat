@@ -57,10 +57,13 @@ ignore = [
     "CPY001",
     # Exceptions are named after what happened
     "N818",
+    # Injected services count as arguments
+    "PLR0913",
+    "PLR0917",
     # linkd reads annotations while running, so their imports can't be hidden
     "TC",
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["ANN", "ARG", "ASYNC109", "PLR0913", "PLR2004", "S101", "S105", "S106", "INP001"]
+"tests/**" = ["ANN", "ARG", "ASYNC109", "PLR2004", "S101", "S105", "S106", "INP001"]
 "migrations/**" = ["D400", "D415", "INP001"]

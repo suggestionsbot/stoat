@@ -7,6 +7,7 @@ from bot.client import HANDLER_CONTEXT, SuggestionsBot
 from bot.database import create_engine, create_session
 from bot.platform.messages import Platform
 from bot.services.config import ConfigService
+from bot.services.resolving import ResolveService
 from bot.services.suggestions import SuggestionService
 from bot.services.votes import VoteService
 from bot.settings import Settings
@@ -27,6 +28,7 @@ def create_manager(settings: Settings) -> DependencyInjectionManager:
     handler.register_factory(ConfigService)
     handler.register_factory(SuggestionService)
     handler.register_factory(VoteService)
+    handler.register_factory(ResolveService)
     return manager
 
 

@@ -68,15 +68,25 @@ async def load_missing_roles(context: commands.Context, server: stoat.Server) ->
 
 
 def is_manager(context: commands.Context) -> bool:
-    # stoat.py keeps applying a timeout after it ends. Stoat already stops
-    # people from sending commands during one
-    permissions = get_server(context).permissions_for(
-        context.author, safe=False, include_timeout=False
-    )
-    if not permissions.manage_server:
+    if not get_server_permissions(context).manage_server:
         raise ExpectedError(error_text.MANAGERS_ONLY)
 
     return True
+
+
+def is_staff(context: commands.Context) -> bool:
+    if not get_server_permissions(context).manage_messages:
+        raise ExpectedError(error_text.STAFF_ONLY)
+
+    return True
+
+
+def get_server_permissions(context: commands.Context) -> stoat.Permissions:
+    # stoat.py keeps applying a timeout after it ends. Stoat already stops
+    # people from sending commands during one
+    return get_server(context).permissions_for(
+        context.author, safe=False, include_timeout=False
+    )
 
 
 def check_channel(

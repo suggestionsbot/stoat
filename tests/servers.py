@@ -75,7 +75,15 @@ def add_member(bot, user_id, roles, *, server_id=SERVER, **extra):
 
 
 async def run(
-    bot, author, content, *, server=None, is_dm=False, channel_id="COMMANDS", images=()
+    bot,
+    author,
+    content,
+    *,
+    server=None,
+    is_dm=False,
+    channel_id="COMMANDS",
+    images=(),
+    replies=(),
 ):
     """Send a command and return the message, with its reply as message.reply."""
     server = server or bot.state.cache.get_server(SERVER, CACHE_CONTEXT)
@@ -93,6 +101,7 @@ async def run(
         content=content,
         author_id=author.id,
         attachments=list(images),
+        replies=list(replies),
         state=bot.state,
         webhook=None,
         get_author=lambda: author,
