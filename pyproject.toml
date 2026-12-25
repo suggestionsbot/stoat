@@ -1,0 +1,66 @@
+[project]
+name = "suggestions-stoat"
+version = "0.1.0"
+description = "A suggestions bot for Stoat"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.13",
+    "asyncpg>=0.30",
+    "fastnanoid>=0.4.3",
+    "linkd>=0.6,<0.7",
+    "sqlalchemy[asyncio]>=2.1.10",
+    "sqlmodel>=0.0.22",
+    "stoat.py",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+    "ty",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+"stoat.py" = { git = "https://github.com/MCausc78/stoat.py", rev = "7dff8842085861d88e1e9461a929ea3c03536fc8" }
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+
+[tool.ruff]
+line-length = 90
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    # Docstrings are optional
+    "D1",
+    "D203",
+    "D213",
+    "D401",
+    "D404",
+    # Imports inside functions are fine where they avoid a circular import
+    "PLC0415",
+    # Errors are logged with exc_info where it is wanted
+    "TRY400",
+    # stoat.py has no public way to do some things
+    "SLF001",
+    # Conflicts with the formatter
+    "COM812",
+    "CPY001",
+    # Exceptions are named after what happened
+    "N818",
+    # linkd reads annotations while running, so their imports can't be hidden
+    "TC",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN", "ARG", "ASYNC109", "PLR2004", "S101", "S105", "S106", "INP001"]
+"migrations/**" = ["D400", "D415", "INP001"]
