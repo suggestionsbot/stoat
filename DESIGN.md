@@ -3,7 +3,7 @@
 This is the design for a suggestions bot for [Stoat](https://stoat.chat) (formerly Revolt). Read it with `AGENTS.md`,
 which covers how to work in this repo. If the two disagree, stop and ask the maintainer.
 
-Steps 1 and 2 of the [Build order](#build-order) are built.
+Steps 1 to 3 of the [Build order](#build-order) are built.
 
 ## Goals
 
@@ -59,6 +59,9 @@ The default prefix is `s!`. Servers can change it, and mentioning the bot always
   channel's settings isn't enough. The server owner always counts.
 - Commands only work in servers, apart from `help`, which also works in DMs.
 - Approved and rejected can use the same channel.
+- A prefix can be up to 10 characters, without spaces or backticks.
+- Channels can be given as a mention, an ID or a name. Only look in the current server, and ask for a mention if two
+  channels share the name.
 - Once a command succeeds and the bot has answered, delete the user's command message. If that fails, log it without the
   content and carry on. Leave the message if the command fails, so the user can fix it and try again. Skip this in DMs,
   as the bot can't delete other people's messages there.
@@ -79,6 +82,7 @@ replying to the suggestion's card, such as `s!approve Great idea`.
 
 One shared check runs before every command, so nothing is saved or posted if it fails. It checks the user's permissions,
 then the bot's own. The bot's are worked out per channel from stoat.py's cache, so this normally makes no extra requests.
+We do that sum ourselves, in the same order as Stoat's backend, as stoat.py [gets it wrong](#prototype-findings).
 If the member has a role that isn't in the cache, fetch the server first, as stoat.py misses newly created roles.
 
 | Command | What the bot needs |
@@ -394,10 +398,17 @@ tests alone unless it says otherwise.
 - **stoat.py misses roles created while it is connected.** Handling the event raised a `KeyError`, so the role never
   reached the cache. Permissions worked out from the cache are then wrong until the bot reconnects.
 
+Found while building step 3:
+
+- **stoat.py gets channel permissions wrong.** It leaves out what a role allows across the whole server. In the test
+  server it said the bot was missing Manage Messages, which its role grants. Server-wide permissions are right.
+- **stoat.py keeps applying a timeout after it has ended**, so a manager who was once timed out would lose access to
+  `config`. We ignore timeouts, as Stoat already stops people from sending messages during one.
+- **stoat.py's channel converter looks up names in every server** the bot is in, so we look channels up ourselves.
+
 ### Questions still open
 
 - Do the vote buttons work well on desktop and mobile, as well as the web?
 - Does voting hold up when many people vote at once?
 - Does the message link work on a self-hosted instance?
 - Does the kick event arrive as expected?
-- Does stoat.py work out server-wide permissions correctly when a channel's settings differ?

@@ -3,15 +3,22 @@ import logging
 from typing import Final
 
 import aiohttp
+import asyncpg
 import stoat
 from linkd import Contexts, DependencyInjectionManager, global_context_registry
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncEngine
 from stoat.ext import commands
 
+from bot.cache.config import ConfigCache
 from bot.commands import ALL_COMMANDS
+from bot.commands.permissions import check_bot_can_answer
 from bot.commands.replies import ERROR_COLOUR, reply
 from bot.connection import HeartbeatAdapter, ReconnectingShard
+from bot.database import create_session
 from bot.errors import ExpectedError
 from bot.ids import generate_id
+from bot.services.config import ConfigService
 from bot.settings import Settings
 from bot.text import errors as error_text
 
@@ -19,14 +26,19 @@ log = logging.getLogger(__name__)
 
 COMMAND_CONTEXT: Final = global_context_registry.register("bot.contexts.command")
 REQUEST_ERRORS: Final = (stoat.HTTPException, aiohttp.ClientError, OSError)
+DATABASE_ERRORS: Final = (SQLAlchemyError, asyncpg.PostgresError, OSError)
 
 
 class SuggestionsBot(commands.Bot):
-    def __init__(self, settings: Settings, manager: DependencyInjectionManager) -> None:
-        prefix = settings.default_prefix
+    def __init__(
+        self,
+        settings: Settings,
+        manager: DependencyInjectionManager,
+        engine: AsyncEngine,
+        cache: ConfigCache,
+    ) -> None:
         super().__init__(
-            # Phones capitalise the first letter of a message
-            commands.when_mentioned_or(prefix, prefix[:1].upper() + prefix[1:]),
+            settings.default_prefix,
             case_insensitive=True,
             strip_after_prefix=True,
             token=settings.bot_token,
@@ -39,21 +51,45 @@ class SuggestionsBot(commands.Bot):
                 state=state,
             ),
         )
+        self.default_prefix = settings.default_prefix
         self.manager = manager
+        self.engine = engine
+        self.cache = cache
         self.command_tasks: set[asyncio.Task[None]] = set()
         self.is_stopping = False
+        self.add_check(log_command)
+        self.add_check(check_bot_can_answer)
         for command in ALL_COMMANDS:
             self.add_command(command)
 
     async def on_ready(self, event: stoat.ReadyEvent, /) -> None:
         log.info("Connected to Stoat in %s servers", len(event.servers))
 
+    async def get_prefix(self, context: commands.Context, /) -> list[str]:
+        _, server_id = context.message.get_server()
+        prefix = await self.get_server_prefix(server_id) or self.default_prefix
+        # Phones capitalise the first letter of a message
+        capitalised = prefix[:1].upper() + prefix[1:]
+        return commands.when_mentioned_or(prefix, capitalised)(context)
+
+    async def get_server_prefix(self, server_id: str) -> str | None:
+        if not server_id:
+            return None
+
+        try:
+            async with create_session(self.engine) as session:
+                return (await ConfigService(session, self.cache).get(server_id)).prefix
+
+        except DATABASE_ERRORS as error:
+            # Commands can then still reply that something is wrong
+            log.warning("Couldn't load the prefix for %s: %s", server_id, error)
+            return None
+
     async def invoke(self, context: commands.Context, /) -> None:
         if self.is_stopping or context.command is None:
             return
 
         self.track_command_task(asyncio.current_task())
-        log_command(context)
         try:
             async with (
                 self.manager.enter_context(Contexts.ROOT),
@@ -101,7 +137,7 @@ class SuggestionsBot(commands.Bot):
         await reply_to_error(event.context, event.error)
 
 
-def log_command(context: commands.Context) -> None:
+def log_command(context: commands.Context) -> bool:
     author = context.author
     _, server_id = context.message.get_server()
     log.debug(
@@ -111,12 +147,20 @@ def log_command(context: commands.Context) -> None:
         context.command,
         server_id or "a DM",
     )
+    return True
 
 
 async def reply_to_error(context: commands.Context, error: commands.CommandError) -> None:
     cause = error.original if isinstance(error, commands.CommandInvokeError) else error
     if isinstance(cause, ExpectedError):
         title, description = error_text.EXPECTED_TITLE, cause.message
+
+    elif isinstance(cause, commands.UserInputError) and context.command is not None:
+        command = context.command
+        title = error_text.EXPECTED_TITLE
+        description = error_text.describe_usage(
+            f"{command.qualified_name} {command.signature}".rstrip()
+        )
 
     else:
         reference = generate_id()
