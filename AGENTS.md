@@ -63,8 +63,8 @@ uv run alembic upgrade head
 - Because this is a trial, be open about mistakes, guesses and anything you are unsure of. The maintainer needs to see
   them to judge how it is going.
 - Say what you ran and what you couldn't. Never claim tests pass if you didn't run them.
-- Don't commit, or push a branch, unless asked. Never push to `main`, merge or tag. A tagged release publishes the image,
-  and a change to `docs/` on `main` publishes the site.
+- Commit every change to the feature branch without asking, but don't push unless asked. Never commit or push to `main`,
+  merge or tag. A tagged release publishes the image, and a change to `docs/` on `main` publishes the site.
 - Ask before adding a dependency.
 - Ask whether a new feature should be premium. Don't decide it yourself. Every feature is free today.
 - Leave the version number alone.
@@ -247,4 +247,5 @@ When fixing a bug, or when the maintainer corrects something in review, work out
 - Use scoped commits: `scope: what changed`, in lower case. For example `voting: remove the opposite reaction` or
   `docs: explain self-hosting`.
 - One topic per commit.
+- Fix earlier work with a new commit. Don't amend or rebase, as pull requests are squashed into `main`.
 - Fill in the pull request template, including the AI disclosure.
