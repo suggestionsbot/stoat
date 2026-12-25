@@ -29,16 +29,9 @@ def create_engine(settings: Settings) -> AsyncEngine:
 
 def hide_error_details(context: ExceptionContext) -> None:
     """Postgres can put a whole row in an error, which hide_parameters misses."""
-    error: BaseException | None = context.sqlalchemy_exception
-    while error is not None:
-        if isinstance(error, asyncpg.PostgresError):
-            error.detail = None  # ty: ignore[missing-attribute]
-
-        error.args = tuple(
-            argument.split("\nDETAIL:")[0] if isinstance(argument, str) else argument
-            for argument in error.args
-        )
-        error = getattr(error, "orig", None) or error.__cause__
+    cause = context.original_exception.__cause__
+    if isinstance(cause, asyncpg.PostgresError):
+        cause.detail = None  # ty: ignore[missing-attribute]
 
 
 def create_session(engine: AsyncEngine) -> AsyncSession:
