@@ -21,6 +21,18 @@ class Permission(IntFlag):
 
 
 ANSWER_COMMANDS: Final = Permission.VIEW_CHANNEL | Permission.SEND_MESSAGES
+RESULT_CHANNEL: Final = (
+    Permission.VIEW_CHANNEL
+    | Permission.SEND_MESSAGES
+    | Permission.SEND_EMBEDS
+    | Permission.BYPASS_SLOWMODE
+)
+SUGGESTIONS_CHANNEL: Final = (
+    RESULT_CHANNEL
+    | Permission.READ_MESSAGE_HISTORY
+    | Permission.REACT
+    | Permission.MANAGE_MESSAGES
+)
 
 
 def get_server(context: commands.Context) -> stoat.Server:
@@ -65,6 +77,18 @@ def is_manager(context: commands.Context) -> bool:
         raise ExpectedError(error_text.MANAGERS_ONLY)
 
     return True
+
+
+def check_channel(
+    server: stoat.Server,
+    channel: stoat.BaseServerChannel,
+    me: stoat.Member | stoat.User,
+    needed: Permission,
+) -> None:
+    missing = find_missing(server, channel, me, needed)
+    if missing:
+        names = [str(permission.name) for permission in missing]
+        raise ExpectedError(error_text.describe_needed_permissions(channel.id, names))
 
 
 def find_missing(

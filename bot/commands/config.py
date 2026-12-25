@@ -6,7 +6,14 @@ import stoat
 from stoat.ext import commands
 
 from bot.commands.injection import inject
-from bot.commands.permissions import Permission, find_missing, get_server, is_manager
+from bot.commands.permissions import (
+    RESULT_CHANNEL,
+    SUGGESTIONS_CHANNEL,
+    Permission,
+    find_missing,
+    get_server,
+    is_manager,
+)
 from bot.commands.replies import reply
 from bot.errors import ExpectedError
 from bot.services.config import ConfigService
@@ -14,18 +21,6 @@ from bot.settings import Settings
 from bot.text import config as config_text
 
 CHANNEL_ID: Final = re.compile(r"<#(\w{26})>|(\w{26})")
-RESULT_CHANNEL: Final = (
-    Permission.VIEW_CHANNEL
-    | Permission.SEND_MESSAGES
-    | Permission.SEND_EMBEDS
-    | Permission.BYPASS_SLOWMODE
-)
-SUGGESTIONS_CHANNEL: Final = (
-    RESULT_CHANNEL
-    | Permission.READ_MESSAGE_HISTORY
-    | Permission.REACT
-    | Permission.MANAGE_MESSAGES
-)
 
 
 @commands.group(

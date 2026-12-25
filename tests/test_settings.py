@@ -59,6 +59,14 @@ def test_stoat_addresses_need_the_right_scheme():
         load_settings(REQUIRED | addresses)
 
 
+def test_links_use_the_instances_own_address():
+    settings = load_settings(REQUIRED | {"STOAT_APP_URL": "https://a.example/"})
+
+    assert settings.app_url == "https://a.example"
+    with pytest.raises(InvalidSettings, match="STOAT_APP_URL must start with"):
+        load_settings(REQUIRED | {"STOAT_APP_URL": "a.example"})
+
+
 def test_a_hosted_database_url_with_sslmode_works_with_asyncpg():
     url = f"{REQUIRED['DATABASE_URL']}?sslmode=require"
     settings = load_settings(REQUIRED | {"DATABASE_URL": url})

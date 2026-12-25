@@ -1,13 +1,21 @@
 import os
 import secrets
 from collections.abc import AsyncIterator
+from types import SimpleNamespace
+from unittest.mock import PropertyMock
 
 import pytest
+import stoat
+from linkd import Contexts
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from bot.client import SuggestionsBot
+from bot.container import create_manager
+from bot.database import create_engine, run_migrations
 from bot.settings import Settings, load_settings
+from tests.servers import add_member, add_server
 
 SERVER_URL = os.environ.get(
     "TEST_DATABASE_URL",
@@ -35,8 +43,33 @@ async def settings() -> AsyncIterator[Settings]:
 
 @pytest.fixture
 async def engine(settings: Settings) -> AsyncIterator[AsyncEngine]:
-    from bot.database import create_engine
-
     engine = create_engine(settings)
     yield engine
     await engine.dispose()
+
+
+@pytest.fixture
+async def bot(settings, monkeypatch):
+    me = PropertyMock(return_value=SimpleNamespace(id="BOT"))
+    monkeypatch.setattr(SuggestionsBot, "me", me)
+    # Members only have a name and bot flag when their user is cached too
+    monkeypatch.setattr(stoat.Member, "name", "sam")
+    monkeypatch.setattr(stoat.Member, "display_name", "Sam")
+    monkeypatch.setattr(stoat.Member, "bot", None)
+    manager = create_manager(settings)
+    async with manager.enter_context(Contexts.ROOT) as root:
+        bot = await root.get(SuggestionsBot)
+        await run_migrations(bot.engine)
+        yield bot
+
+    await manager.close()
+
+
+@pytest.fixture
+def server(bot):
+    return add_server(bot)
+
+
+@pytest.fixture
+def manager(bot, server):
+    return add_member(bot, "MANAGER", ["MANAGERS"])
