@@ -3,7 +3,7 @@
 This is the design for a suggestions bot for [Stoat](https://stoat.chat) (formerly Revolt). Read it with `AGENTS.md`,
 which covers how to work in this repo. If the two disagree, stop and ask the maintainer.
 
-Step 1 of the [Build order](#build-order) is done.
+Steps 1 and 2 of the [Build order](#build-order) are built.
 
 ## Goals
 
