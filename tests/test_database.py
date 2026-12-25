@@ -1,4 +1,5 @@
 import asyncio
+import traceback
 
 import pytest
 from alembic.autogenerate import compare_metadata
@@ -9,7 +10,7 @@ from sqlmodel import SQLModel, select
 
 from bot import database
 from bot.database import create_session, run_migrations
-from bot.models import ServerConfig
+from bot.models import ServerConfig, Suggestion
 
 
 async def list_tables(engine):
@@ -73,3 +74,16 @@ async def test_a_server_only_has_one_config(engine):
             await session.commit()
 
     assert "parameters hidden" in str(error.value)
+
+
+async def test_errors_never_include_what_people_wrote(engine):
+    await run_migrations(engine)
+    async with create_session(engine) as session:
+        # Leaves out the server, so Postgres lists the whole row in its error
+        session.add(Suggestion(sID="a1b2-c3d4", text="private words"))  # ty: ignore[missing-argument]
+        with pytest.raises(IntegrityError) as error:
+            await session.commit()
+
+    logged = "".join(traceback.format_exception(error.value))
+    assert "violates not-null constraint" in logged
+    assert "private words" not in logged
