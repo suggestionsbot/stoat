@@ -306,7 +306,8 @@ def test_the_longest_config_reply_fits_in_a_message():
         config_text.describe_missing_permissions(channel, names) for channel in channels
     )
 
-    assert len(reply.encode()) < 1900
+    # Leaves room for the title and the request for Send Embeds in plain text
+    assert len(reply.encode()) < 1800
 
 
 async def test_nothing_is_saved_if_the_bot_cannot_answer(bot, manager):

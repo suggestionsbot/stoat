@@ -94,7 +94,8 @@ If the member has a role that isn't in the cache, fetch the server first, as sto
 
 - If something is missing, say which permission, in which channel, and that staff need to fix it. If the bot can't send
   messages in the channel the command was used in, it can't answer, so only log it.
-- Replies are embeds. If the bot can't send embeds in that channel, it asks for the permission in plain text instead.
+- Replies are embeds. If the bot can't send embeds in that channel, it sends the same answer in plain text and asks for
+  the permission. Plain text can ping people, so never put text from users in these replies.
 - `config` and `help` only need the first row, so managers can always use them to find and fix the problem. `config`
   also says what each missing permission breaks.
 - Being unable to delete the user's command message, or not having Bypass Slowmode, never stops a command.

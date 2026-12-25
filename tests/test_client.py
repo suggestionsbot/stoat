@@ -181,14 +181,17 @@ async def test_unexpected_errors_share_a_reference_with_the_logs(
     assert "internal detail" in caplog.text
 
 
-async def test_missing_send_embeds_is_asked_for_in_plain_text(client):
+async def test_without_send_embeds_the_answer_is_plain_text_and_asks_for_it(client):
     message = create_message()
     error = create_http_error(permission="SendEmbeds")
     message.channel.send.side_effect = [error, None]
 
     await send(client, message)
 
-    message.channel.send.assert_awaited_with(error_text.MISSING_SEND_EMBEDS)
+    (content,) = message.channel.send.await_args.args
+    assert content.startswith(f"**{help_text.TITLE}**\n`s!help` Shows this message")
+    assert content.endswith(error_text.MISSING_SEND_EMBEDS)
+    message.delete.assert_awaited_once()
 
 
 async def test_being_unable_to_reply_is_only_logged(client, caplog):

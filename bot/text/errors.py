@@ -3,7 +3,7 @@ from bot.text import links
 EXPECTED_TITLE = "Command Failed"
 UNEXPECTED_TITLE = "Something went wrong"
 MISSING_SEND_EMBEDS = (
-    "I can't answer commands here without the **Send Embeds** permission. "
+    "I'm also missing the **Send Embeds** permission in this channel. "
     "Please ask a server manager to give it to me."
 )
 
