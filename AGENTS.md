@@ -46,6 +46,8 @@ uv run alembic upgrade head
 - Keep `ruff check` and `ty check` clean. Don't reformat unrelated code in the same change.
 - Lines are 90 characters at most.
 - Generate migrations, then read them before committing. Don't write them from scratch.
+- Until the first release, keep a single migration and regenerate it when a table changes, even if it is on `main`. The
+  next two rules start after that.
 - A whole feature gets one migration. If later changes to the feature need another, consolidate: downgrade and delete
   the feature's own migration, then generate it again.
 - Never edit or delete a migration that is already on `main`. That is the only time to add a new one on top.
@@ -63,8 +65,8 @@ uv run alembic upgrade head
 - Because this is a trial, be open about mistakes, guesses and anything you are unsure of. The maintainer needs to see
   them to judge how it is going.
 - Say what you ran and what you couldn't. Never claim tests pass if you didn't run them.
-- Don't commit, or push a branch, unless asked. Never push to `main`, merge or tag. A tagged release publishes the image,
-  and a change to `docs/` on `main` publishes the site.
+- Commit every change to the feature branch without asking, but don't push unless asked. Never commit or push to `main`,
+  merge or tag. A tagged release publishes the image, and a change to `docs/` on `main` publishes the site.
 - Ask before adding a dependency.
 - Ask whether a new feature should be premium. Don't decide it yourself. Every feature is free today.
 - Leave the version number alone.
@@ -169,7 +171,10 @@ uv run alembic upgrade head
 **Database**
 
 - Every table has an auto-incrementing integer `id` as its primary key, plus a unique business ID, such as the sID or
-  server ID. Look rows up by the business ID, and never show the integer to users.
+  server ID. Look rows up by the business ID, and never show the integer to users. The unique constraint is also its
+  index, so don't add another.
+- Every table inherits `Timestamps`, which adds `created_at` and `updated_at`. An upsert must set `updated_at` itself, as
+  SQLAlchemy doesn't.
 - Never load a whole table. Query in batches.
 - Select only the columns you need, and filter in the query rather than in Python.
 - Avoid a query per row. Batch them.
@@ -247,4 +252,5 @@ When fixing a bug, or when the maintainer corrects something in review, work out
 - Use scoped commits: `scope: what changed`, in lower case. For example `voting: remove the opposite reaction` or
   `docs: explain self-hosting`.
 - One topic per commit.
+- Fix earlier work with a new commit. Don't amend or rebase, as pull requests are squashed into `main`.
 - Fill in the pull request template, including the AI disclosure.

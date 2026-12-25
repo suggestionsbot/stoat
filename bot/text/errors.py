@@ -3,9 +3,20 @@ from bot.text import links
 EXPECTED_TITLE = "Command Failed"
 UNEXPECTED_TITLE = "Something went wrong"
 MISSING_SEND_EMBEDS = (
-    "I can't answer commands here without the **Send Embeds** permission. "
+    "I'm also missing the **Send Embeds** permission in this channel. "
     "Please ask a server manager to give it to me."
 )
+
+SERVER_ONLY = "This command only works in a server."
+MANAGERS_ONLY = "You need the **Manage Server** permission to use this command."
+CANNOT_ANSWER = (
+    "I need the **View Channel** and **Send Messages** permissions in this channel. "
+    "Please ask a server manager to give them to me."
+)
+
+
+def describe_usage(command: str) -> str:
+    return f"That isn't how this command works. Use it like this: `{command}`"
 
 
 def describe_unexpected_error(reference: str) -> str:

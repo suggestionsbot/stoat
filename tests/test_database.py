@@ -30,6 +30,11 @@ async def test_migrations_match_the_models(engine):
     assert differences == []
 
 
+@pytest.mark.parametrize("table", SQLModel.metadata.sorted_tables, ids=str)
+def test_every_table_has_timestamps(table):
+    assert {"created_at", "updated_at"} <= set(table.columns.keys())
+
+
 async def test_two_bots_can_migrate_at_the_same_time(engine):
     await asyncio.gather(run_migrations(engine), run_migrations(engine))
 

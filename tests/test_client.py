@@ -1,16 +1,17 @@
 import asyncio
 import logging
-from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, PropertyMock
 
 import linkd
 import pytest
 import stoat
+from sqlalchemy.ext.asyncio import create_async_engine
 from sqlmodel.ext.asyncio.session import AsyncSession
 from stoat.ext import commands
 
 from bot import client as client_module
+from bot.cache.config import CachedConfig, ConfigCache
 from bot.client import SuggestionsBot
 from bot.commands.injection import inject
 from bot.container import create_manager
@@ -66,6 +67,8 @@ async def client(monkeypatch):
     monkeypatch.setattr(SuggestionsBot, "me", me)
     manager = create_manager(SETTINGS)
     async with manager.enter_context(linkd.Contexts.ROOT) as root:
+        # Saves needing a database
+        await (await root.get(ConfigCache)).set("SERVER", CachedConfig())
         yield await root.get(SuggestionsBot)
 
     await manager.close()
@@ -98,10 +101,10 @@ async def test_help(client, content):
 
 
 async def test_a_phone_only_capitalises_the_first_letter_of_the_prefix(client):
-    settings = replace(SETTINGS, default_prefix="myBot!")
-    bot = SuggestionsBot(settings, client.manager)
+    await client.cache.set("SERVER", CachedConfig(prefix="myBot!"))
+    context = SimpleNamespace(bot=client, message=create_message())
 
-    prefixes = await bot.get_prefix(SimpleNamespace(bot=bot, me=bot.me))  # ty: ignore[invalid-argument-type]
+    prefixes = await client.get_prefix(context)
 
     assert {"myBot!", "MyBot!"} <= set(prefixes)
 
@@ -178,14 +181,17 @@ async def test_unexpected_errors_share_a_reference_with_the_logs(
     assert "internal detail" in caplog.text
 
 
-async def test_missing_send_embeds_is_asked_for_in_plain_text(client):
+async def test_without_send_embeds_the_answer_is_plain_text_and_asks_for_it(client):
     message = create_message()
     error = create_http_error(permission="SendEmbeds")
     message.channel.send.side_effect = [error, None]
 
     await send(client, message)
 
-    message.channel.send.assert_awaited_with(error_text.MISSING_SEND_EMBEDS)
+    (content,) = message.channel.send.await_args.args
+    assert content.startswith(f"**{help_text.TITLE}**\n`s!help` Shows this message")
+    assert content.endswith(error_text.MISSING_SEND_EMBEDS)
+    message.delete.assert_awaited_once()
 
 
 async def test_being_unable_to_reply_is_only_logged(client, caplog):
@@ -195,6 +201,29 @@ async def test_being_unable_to_reply_is_only_logged(client, caplog):
     await send(client, message)
 
     assert "Couldn't tell a user that help failed" in caplog.text
+
+
+async def test_misused_commands_show_how_to_use_them(client, monkeypatch, caplog):
+    async def handler(context, *, text: str):
+        pytest.fail("The text is missing")
+
+    use_as_help(monkeypatch, client, handler)
+    message = create_message()
+
+    await send(client, message)
+
+    assert "`help <text>`" in get_reply(message).description
+    assert "failed with reference" not in caplog.text
+
+
+async def test_a_broken_database_still_gets_an_answer(client, caplog):
+    message = create_message(server_id="NOT CACHED")
+    client.engine = create_async_engine("postgresql+asyncpg://127.0.0.1:1/unused")
+
+    await send(client, message)
+
+    get_reply(message)
+    assert "Couldn't load the prefix for NOT CACHED" in caplog.text
 
 
 async def test_errors_in_a_check_are_reported_too(client, monkeypatch, caplog):
@@ -234,14 +263,17 @@ async def test_commands_get_their_own_session_and_the_users_text(client, monkeyp
 
 
 async def test_stopping_waits_for_commands_and_their_clean_up(client, monkeypatch):
+    started = asyncio.Event()
+
     async def slow_command(context):
+        started.set()
         await asyncio.sleep(0.05)
 
     use_as_help(monkeypatch, client, slow_command)
     message = create_message()
     event = SimpleNamespace(message=message, shard=None)
     running = asyncio.create_task(client.on_message_create(event))
-    await asyncio.sleep(0.01)
+    await started.wait()
 
     await client.finish_running_commands(timeout=5)
 
@@ -254,13 +286,16 @@ async def test_stopping_waits_for_commands_and_their_clean_up(client, monkeypatc
 
 
 async def test_stopping_gives_up_on_a_stuck_command(client, monkeypatch, caplog):
+    started = asyncio.Event()
+
     async def stuck_command(context):
+        started.set()
         await asyncio.Event().wait()
 
     use_as_help(monkeypatch, client, stuck_command)
     event = SimpleNamespace(message=create_message(), shard=None)
     running = asyncio.create_task(client.on_message_create(event))
-    await asyncio.sleep(0.01)
+    await started.wait()
 
     await client.finish_running_commands(timeout=0.05)
 
