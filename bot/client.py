@@ -2,7 +2,6 @@ import asyncio
 import logging
 from typing import Final
 
-import aiohttp
 import asyncpg
 import stoat
 from linkd import Contexts, DependencyInjectionManager, global_context_registry
@@ -17,15 +16,18 @@ from bot.commands.replies import ERROR_COLOUR, reply
 from bot.connection import HeartbeatAdapter, ReconnectingShard
 from bot.database import create_session
 from bot.errors import ExpectedError
+from bot.events.votes import handle_vote
 from bot.ids import generate_id
+from bot.platform.messages import REQUEST_ERRORS
 from bot.services.config import ConfigService
+from bot.services.votes import VOTE_EMOJI
 from bot.settings import Settings
 from bot.text import errors as error_text
 
 log = logging.getLogger(__name__)
 
-COMMAND_CONTEXT: Final = global_context_registry.register("bot.contexts.command")
-REQUEST_ERRORS: Final = (stoat.HTTPException, aiohttp.ClientError, OSError)
+HANDLER_CONTEXT: Final = global_context_registry.register("bot.contexts.handler")
+"""Each command and event gets its own."""
 DATABASE_ERRORS: Final = (SQLAlchemyError, asyncpg.PostgresError, OSError)
 
 
@@ -93,7 +95,7 @@ class SuggestionsBot(commands.Bot):
         try:
             async with (
                 self.manager.enter_context(Contexts.ROOT),
-                self.manager.enter_context(COMMAND_CONTEXT),
+                self.manager.enter_context(HANDLER_CONTEXT),
             ):
                 await super().invoke(context)
 
@@ -101,6 +103,24 @@ class SuggestionsBot(commands.Bot):
             # stoat.py only reports errors from the command itself, not from its checks
             wrapped = commands.CommandInvokeError(original=error)
             await context.command.dispatch_error(context, wrapped)
+
+    async def on_message_react(self, event: stoat.MessageReactEvent, /) -> None:
+        if self.is_stopping or event.emoji not in VOTE_EMOJI:
+            return
+
+        if self.me is not None and event.user_id == self.me.id:
+            return
+
+        self.track_command_task(asyncio.current_task())
+        try:
+            async with (
+                self.manager.enter_context(Contexts.ROOT),
+                self.manager.enter_context(HANDLER_CONTEXT),
+            ):
+                await handle_vote(event)
+
+        except DATABASE_ERRORS as error:
+            log.warning("Couldn't check a vote on %s: %s", event.message_id, error)
 
     def dispatch(self, event: stoat.BaseEvent, /) -> asyncio.Task[None]:
         task = super().dispatch(event)

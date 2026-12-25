@@ -1,4 +1,5 @@
 from bot.text import links
+from bot.text.config import PERMISSIONS
 
 EXPECTED_TITLE = "Command Failed"
 UNEXPECTED_TITLE = "Something went wrong"
@@ -13,6 +14,14 @@ CANNOT_ANSWER = (
     "I need the **View Channel** and **Send Messages** permissions in this channel. "
     "Please ask a server manager to give them to me."
 )
+
+
+def describe_needed_permissions(channel_id: str, names: list[str]) -> str:
+    titles = ", ".join(f"**{PERMISSIONS[name][0]}**" for name in names)
+    return (
+        f"I'm missing these permissions in <#{channel_id}>: {titles}. "
+        "Please ask a server manager to give them to me."
+    )
 
 
 def describe_usage(command: str) -> str:

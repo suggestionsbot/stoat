@@ -1,0 +1,70 @@
+import asyncio
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+import pytest
+import stoat
+
+from bot.platform import messages
+from bot.platform.errors import ForbiddenError, MissingError, PlatformError
+from bot.platform.messages import Platform
+
+
+def create_error(error_type, status):
+    response = SimpleNamespace(status=status, reason="")
+    return error_type(response, {"type": "Refused"})
+
+
+def create_platform(**methods):
+    return Platform(SimpleNamespace(**methods))  # ty: ignore[invalid-argument-type]
+
+
+async def post(send_message):
+    return await create_platform(send_message=send_message).post_card(
+        "CHANNEL", "Title", "Hi <@USER>", colour="#FFD663", vote_emoji=("👍", "👎")
+    )
+
+
+async def test_cards_only_put_text_in_the_embed_where_it_cannot_ping():
+    send_message = AsyncMock(return_value=SimpleNamespace(id="MESSAGE"))
+
+    assert await post(send_message) == "MESSAGE"
+
+    call = send_message.await_args
+    assert call is not None
+    assert call.args == ("CHANNEL",)
+    assert call.kwargs.keys() == {"embeds", "interactions"}
+    assert call.kwargs["embeds"][0].description == "Hi <@USER>"
+    assert call.kwargs["interactions"].to_dict() == {
+        "reactions": ["👍", "👎"],
+        "restrict_reactions": True,
+    }
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (create_error(stoat.NotFound, 404), MissingError),
+        (create_error(stoat.Forbidden, 403), ForbiddenError),
+        (create_error(stoat.InternalServerError, 500), PlatformError),
+        (ConnectionResetError(), PlatformError),
+    ],
+)
+async def test_stoat_errors_become_ours(error, expected):
+    remove = AsyncMock(side_effect=error)
+    platform = create_platform(remove_reactions_from_message=remove)
+
+    with pytest.raises(PlatformError) as raised:
+        await platform.remove_vote("CHANNEL", "MESSAGE", "USER", "👍")
+
+    assert type(raised.value) is expected
+
+
+async def test_posting_gives_up_when_stoat_is_too_slow(monkeypatch):
+    monkeypatch.setattr(messages, "POST_TIMEOUT", 0.01)
+
+    async def never_answer(*args, **kwargs):
+        await asyncio.Event().wait()
+
+    with pytest.raises(PlatformError):
+        await post(never_answer)

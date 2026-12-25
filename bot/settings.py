@@ -18,6 +18,7 @@ class Settings:
     database_url: str = field(repr=False)
     api_url: str | None
     websocket_url: str | None
+    app_url: str
     default_prefix: str
     log_level: str
 
@@ -91,11 +92,17 @@ def load_settings(environ: Mapping[str, str]) -> Settings:
         raise InvalidSettings(msg)
 
     api_url, websocket_url = read_stoat_addresses(environ)
+    app_url = read_setting(environ, "STOAT_APP_URL") or "https://stoat.chat"
+    if not app_url.startswith(("https://", "http://")):
+        msg = "STOAT_APP_URL must start with https:// or http://"
+        raise InvalidSettings(msg)
+
     return Settings(
         bot_token=bot_token,
         database_url=read_database_url(environ),
         api_url=api_url,
         websocket_url=websocket_url,
+        app_url=app_url.rstrip("/"),
         default_prefix=default_prefix,
         log_level=log_level,
     )

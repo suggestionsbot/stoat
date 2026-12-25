@@ -3,7 +3,7 @@
 This is the design for a suggestions bot for [Stoat](https://stoat.chat) (formerly Revolt). Read it with `AGENTS.md`,
 which covers how to work in this repo. If the two disagree, stop and ask the maintainer.
 
-Steps 1 to 3 of the [Build order](#build-order) are built.
+Steps 1 to 4 of the [Build order](#build-order) are built.
 
 ## Goals
 
@@ -123,8 +123,10 @@ taken. Accept it in any case. Every lookup must match the server as well as the 
 
 1. Check the suggestions channel is set and the text is within the limit.
 2. If the message has an attachment, refuse and explain that images aren't supported.
-3. Apply the cooldown: one suggestion per user per server every 60 seconds. Attempts that fail don't count.
-4. Save the suggestion, post the card, then save the message ID. If posting fails, delete the row and tell the user.
+3. Apply the cooldown: one suggestion per user per server every 60 seconds. Attempts that fail don't count. It is worked
+   out from the saved suggestions, so a restart doesn't reset it.
+4. Save the suggestion, post the card, then save the message ID. If posting fails or takes over 30 seconds, delete the row
+   and tell the user. A crash in between can leave a row with no message ID, or a card the bot doesn't know about.
 5. Don't send the suggestion ID in a separate message, as the card shows it. In the suggestions channel, the card is the
    only reply. Anywhere else, reply with a short confirmation and a link to the card.
 
@@ -135,7 +137,10 @@ If the suggestions channel isn't set or no longer exists, tell the user that sta
 One embed with the author, suggestion, status, sID and note. Resolved cards add the decision, reason, up and down totals,
 and approval percentage. Match v4's colours and wording where they do the same thing.
 
-- Turn Markdown links such as `[text](address)` into `text (address)`, so the address always shows.
+- Put the sID in the embed's title and the suggestion last. An unclosed code block, maths block or HTML comment swallows
+  everything after it, so it could otherwise hide who sent the suggestion.
+- Turn Markdown links such as `[text](address)` into `[text] (address)`, so the address always shows. The space stops
+  Stoat from reading it as a link, however it is nested.
 - Notes and reasons are public. The card names who approved or rejected the suggestion, and who wrote the note.
 - Show people as `Name (<@ID>)`, like v4. Mentions in an embed don't ping. Escape Markdown in names.
 - Save each person's ID and name when they act, and build the card from those, so editing it never fetches a user. Use
@@ -284,6 +289,8 @@ Stoat ──> commands / events ──> services ──> models ──> Postgres
 - **Command handling** uses stoat.py's own `stoat.ext.commands`, including its subcommands and permission checks.
 - **linkd** injects into commands and events. The root context holds the settings, engine, cache and Stoat client. Each
   command or event gets its own context and database session, closed at the end. Closing never commits.
+- **Database errors** can quote a whole row, including what people wrote. `bot/database.py` removes that before anything
+  can log it.
 - **Errors:** expected ones are custom exceptions, which one central handler turns into replies. Anything else gives the
   user a reference and a link to GitHub Issues, and the same reference is logged. The
   function that makes sIDs also makes references, so they look the same.

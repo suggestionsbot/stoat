@@ -2,9 +2,10 @@ import logging
 from pathlib import Path
 from typing import Final
 
+import asyncpg
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import Connection, text
+from sqlalchemy import Connection, ExceptionContext, event, text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -19,9 +20,18 @@ MIGRATION_LOCK: Final = 7_864_283
 
 def create_engine(settings: Settings) -> AsyncEngine:
     # Database errors get logged, and their parameters can hold what people wrote
-    return create_async_engine(
+    engine = create_async_engine(
         settings.database_url, hide_parameters=True, pool_pre_ping=True
     )
+    event.listen(engine.sync_engine, "handle_error", hide_error_details)
+    return engine
+
+
+def hide_error_details(context: ExceptionContext) -> None:
+    """Postgres can put a whole row in an error, which hide_parameters misses."""
+    cause = context.original_exception.__cause__
+    if isinstance(cause, asyncpg.PostgresError):
+        cause.detail = None  # ty: ignore[missing-attribute]
 
 
 def create_session(engine: AsyncEngine) -> AsyncSession:

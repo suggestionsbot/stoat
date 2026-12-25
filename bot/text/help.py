@@ -2,6 +2,7 @@ from bot.text import links
 
 TITLE = "Suggestions"
 HELP_COMMAND = "Shows this message"
+SUGGEST_COMMAND = "Sends a suggestion for people to vote on"
 CONFIG_COMMANDS = {
     "config": "Shows the settings and any permissions I'm missing",
     "config suggestions <channel>": "Sets where suggestions are posted",
@@ -20,6 +21,7 @@ def describe_commands(prefix: str) -> str:
     return "\n".join(
         [
             f"`{prefix}help` {HELP_COMMAND}",
+            f"`{prefix}suggest <text>` {SUGGEST_COMMAND}",
             "",
             "**For people with Manage Server**",
             *(f"`{prefix}{usage}` {does}" for usage, does in CONFIG_COMMANDS.items()),
