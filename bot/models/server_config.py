@@ -1,10 +1,12 @@
 from datetime import datetime
 
 from sqlalchemy import DateTime, Text
-from sqlmodel import Field, SQLModel
+from sqlmodel import Field
+
+from bot.models.timestamps import Timestamps
 
 
-class ServerConfig(SQLModel, table=True):
+class ServerConfig(Timestamps, table=True):
     __tablename__ = "server_config"
 
     id: int | None = Field(default=None, primary_key=True)

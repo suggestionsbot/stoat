@@ -1,5 +1,6 @@
 from typing import Final
 
+from sqlalchemy import func
 from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -60,7 +61,9 @@ class ConfigService:
         statement = (
             insert(ServerConfig)
             .values(server_id=server_id, **changes)
-            .on_conflict_do_update(index_elements=["server_id"], set_=changes)
+            .on_conflict_do_update(
+                index_elements=["server_id"], set_={**changes, "updated_at": func.now()}
+            )
         )
         async with self.session.begin():
             await self.session.exec(statement)

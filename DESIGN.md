@@ -232,6 +232,9 @@ Two tables. All Stoat IDs are text, and all times are UTC with a time zone.
 
 Every table has an auto-incrementing integer `id` as its primary key, and a separate business ID with a unique constraint.
 Code looks rows up by the business ID. The integer is only for the database, such as foreign keys, and is never shown.
+The unique constraint also gives the business ID its index, so it doesn't need another.
+
+Every table also has "created at" and "updated at", which the database fills in.
 
 **`server_config`**: ID (primary key), server ID (business ID, unique), prefix, suggestions channel, approved channel,
 rejected channel, removed at.
@@ -251,7 +254,7 @@ rejected channel, removed at.
 | Up votes, down votes | Empty until counted |
 | Decision, resolved by, resolved by name, claimed at | The claim |
 | Published at, DM tried at, finished at | Resolve progress |
-| Created at, deleted at | |
+| Deleted at | |
 
 ### Keeping and deleting data
 

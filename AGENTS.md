@@ -46,6 +46,8 @@ uv run alembic upgrade head
 - Keep `ruff check` and `ty check` clean. Don't reformat unrelated code in the same change.
 - Lines are 90 characters at most.
 - Generate migrations, then read them before committing. Don't write them from scratch.
+- Until the first release, keep a single migration and regenerate it when a table changes, even if it is on `main`. The
+  next two rules start after that.
 - A whole feature gets one migration. If later changes to the feature need another, consolidate: downgrade and delete
   the feature's own migration, then generate it again.
 - Never edit or delete a migration that is already on `main`. That is the only time to add a new one on top.
@@ -169,7 +171,10 @@ uv run alembic upgrade head
 **Database**
 
 - Every table has an auto-incrementing integer `id` as its primary key, plus a unique business ID, such as the sID or
-  server ID. Look rows up by the business ID, and never show the integer to users.
+  server ID. Look rows up by the business ID, and never show the integer to users. The unique constraint is also its
+  index, so don't add another.
+- Every table inherits `Timestamps`, which adds `created_at` and `updated_at`. An upsert must set `updated_at` itself, as
+  SQLAlchemy doesn't.
 - Never load a whole table. Query in batches.
 - Select only the columns you need, and filter in the query rather than in Python.
 - Avoid a query per row. Batch them.

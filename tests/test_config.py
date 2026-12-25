@@ -391,6 +391,18 @@ async def test_two_managers_can_set_up_a_new_server_at_once(bot):
     assert (row.prefix, row.approved_channel_id) == ("?", RESULTS)
 
 
+async def test_changing_a_setting_only_moves_updated_at(bot):
+    async with create_session(bot.engine) as session:
+        service = ConfigService(session, bot.cache)
+        await service.set_prefix(SERVER, "?")
+        (before,) = await get_rows(bot)
+        await service.set_prefix(SERVER, "!")
+
+    (after,) = await get_rows(bot)
+    assert before.created_at == before.updated_at == after.created_at
+    assert after.updated_at > before.updated_at
+
+
 async def test_the_database_is_only_read_once(bot, monkeypatch):
     cache = MemoryConfigCache()
     async with create_session(bot.engine) as session:
