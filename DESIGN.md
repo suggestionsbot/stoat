@@ -3,7 +3,7 @@
 This is the design for a suggestions bot for [Stoat](https://stoat.chat) (formerly Revolt). Read it with `AGENTS.md`,
 which covers how to work in this repo. If the two disagree, stop and ask the maintainer.
 
-Nothing is built yet. Start with [Build order](#build-order).
+Step 1 of the [Build order](#build-order) is done.
 
 ## Goals
 
@@ -20,7 +20,8 @@ hosting is also out of scope. The docs only say to get in touch.
 ## Facts about Stoat
 
 Checked against the source of the Stoat backend (`stoatchat/stoatchat` at `83eab89d`, 23 December 2026) and stoat.py
-(`7dff8842`, version 1.3.0a). None of it has been tested against a live server yet.
+(`7dff8842`, version 1.3.0a). The [prototype findings](#prototype-findings) cover what we have since
+tested on stoat.chat.
 
 | Fact | What it means here |
 |---|---|
@@ -52,15 +53,48 @@ The default prefix is `s!`. Servers can change it, and mentioning the bot always
 | `config approved <channel or off>` | Managers | Sets where approved suggestions go |
 | `config rejected <channel or off>` | Managers | Sets where rejected suggestions go |
 | `config prefix <prefix>` | Managers | Changes the prefix |
-| `deletedata` | Everyone | Deletes the user's own data, after they confirm |
 | `help` | Everyone | Lists commands, and links to the docs, support and source code. Includes the AI notice |
-| `block` / `unblock` `<user or server> <ID>` | Bot owner | Stops a user or server from using the bot |
 
 - **Staff** have Manage Messages, and **managers** have Manage Server. Both must be server-wide. Having it through one
   channel's settings isn't enough. The server owner always counts.
-- **Bot owner** is the Stoat user ID in the settings. With none set, the block commands don't exist.
-- Commands only work in servers, apart from `help` and `deletedata`, which also work in DMs.
+- Commands only work in servers, apart from `help`, which also works in DMs.
 - Approved and rejected can use the same channel.
+- Once a command succeeds and the bot has answered, delete the user's command message. If that fails, log it without the
+  content and carry on. Leave the message if the command fails, so the user can fix it and try again. Skip this in DMs,
+  as the bot can't delete other people's messages there.
+- Log every command at debug with the user's ID and display name, the server ID, and the sID if there is one. For staff
+  commands this records who approved, rejected or changed a note. Never log the text, reason or note.
+- Answer with a normal message. A Stoat reply would point to the command message, which is about to be deleted.
+
+**Replying instead of typing the sID:** staff can leave out the sID on `approve`, `reject`, `note` and `removenote` by
+replying to the suggestion's card, such as `s!approve Great idea`.
+
+- Look the card up by message ID and server. Both the original card and a result card count.
+- Everything after the command is the reason or note, unless its first word is the sID of a suggestion in this server.
+  If that is the same suggestion, leave the sID out of the text. If it is a different one, refuse and ask which they
+  meant. Checking the format isn't enough, as ordinary words like `long-term` match it.
+- A reply to anything else is ignored, so the sID is needed as usual. Refuse a reply to more than one card.
+
+### Checking permissions first
+
+One shared check runs before every command, so nothing is saved or posted if it fails. It checks the user's permissions,
+then the bot's own. The bot's are worked out per channel from stoat.py's cache, so this normally makes no extra requests.
+If the member has a role that isn't in the cache, fetch the server first, as stoat.py misses newly created roles.
+
+| Command | What the bot needs |
+|---|---|
+| All | View channel and send messages, in the channel the command was used in |
+| `suggest` | View channel, read message history, send messages, send embeds, react and manage messages, in the suggestions channel |
+| `approve`, `reject` | View channel, read message history and manage messages, in the card's channel. View channel, send messages and send embeds, in the result channel if one is set |
+| `note`, `removenote` | View channel and read message history, in the current card's channel |
+
+- If something is missing, say which permission, in which channel, and that staff need to fix it. If the bot can't send
+  messages in the channel the command was used in, it can't answer, so only log it.
+- Replies are embeds. If the bot can't send embeds in that channel, it asks for the permission in plain text instead.
+- `config` and `help` only need the first row, so managers can always use them to find and fix the problem. `config`
+  also says what each missing permission breaks.
+- Being unable to delete the user's command message, or not having Bypass Slowmode, never stops a command.
+- Permissions can change after the check, so still handle Stoat refusing a request.
 
 ## Suggestions
 
@@ -76,19 +110,20 @@ Only a pending suggestion can change state. "Resolving" is a temporary claim on 
 
 ### IDs
 
-Users only ever see the sID, such as `a1b2c-3d4e5`. It has the same format as v4: two groups of five lowercase letters
-and digits, made with `fastnanoid`. It is unique across all servers, so retry if one is already taken. Accept it in any
-case. Every lookup must match the server as well as the sID.
+Users only ever see the sID, such as `a1b2-c3d4`. Call it the "suggestion ID" in anything they read. It is two groups of
+four lowercase letters and digits, made with `fastnanoid`. It is unique across all servers, so retry if one is already
+taken. Accept it in any case. Every lookup must match the server as well as the sID.
 
 ### Submitting
 
-1. Check the user and server aren't blocked, the suggestions channel is set, and the text is within the limit.
+1. Check the suggestions channel is set and the text is within the limit.
 2. If the message has an attachment, refuse and explain that images aren't supported.
 3. Apply the cooldown: one suggestion per user per server every 60 seconds. Attempts that fail don't count.
 4. Save the suggestion, post the card, then save the message ID. If posting fails, delete the row and tell the user.
-5. Confirm in the channel with a link, then delete the user's command message. Carry on if that delete isn't allowed.
+5. Don't send the suggestion ID in a separate message, as the card shows it. In the suggestions channel, the card is the
+   only reply. Anywhere else, reply with a short confirmation and a link to the card.
 
-If the suggestions channel is missing or the bot can't post there, tell the user that staff need to fix the setup.
+If the suggestions channel isn't set or no longer exists, tell the user that staff need to fix the setup.
 
 ### The card
 
@@ -96,7 +131,10 @@ One embed with the author, suggestion, status, sID and note. Resolved cards add 
 and approval percentage. Match v4's colours and wording where they do the same thing.
 
 - Turn Markdown links such as `[text](address)` into `text (address)`, so the address always shows.
-- Notes and reasons are public and don't name the staff member.
+- Notes and reasons are public. The card names who approved or rejected the suggestion, and who wrote the note.
+- Show people as `Name (<@ID>)`, like v4. Mentions in an embed don't ping. Escape Markdown in names.
+- Save each person's ID and name when they act, and build the card from those, so editing it never fetches a user. Use
+  their display name, or their username if they have none. The name isn't updated if they change it later.
 
 ### Text limits
 
@@ -104,13 +142,13 @@ A card holds everything in one message, so it all shares Stoat's 2,000 bytes:
 
 | Part | Limit in UTF-8 bytes |
 |---|---|
-| Suggestion | 1,200 |
+| Suggestion | 1,000 |
 | Reason | 300 |
 | Note | 300 |
-| Everything else on the card | 200 |
+| Everything else on the card, including up to three names | 400 |
 
-Measure after links have been expanded. Tell the user how far over they are rather than cutting text off. Keep the limits
-in one place, as self-hosted instances can set a different total.
+Shorten each name to 40 bytes once escaped. Measure after links have been expanded. Tell the user how far over they are
+rather than cutting text off. Keep the limits in one place, as self-hosted instances can set a different total.
 
 ## Votes
 
@@ -134,8 +172,8 @@ the message up by its indexed ID.
 Both `approve` and `reject` run these steps. Save progress after each one, so that running the command again carries on
 from where it stopped.
 
-1. **Claim it.** In one conditional update, store the decision, reason, staff member and time, but only if the suggestion
-   is pending and has no live claim. Claims expire after two minutes.
+1. **Claim it.** In one conditional update, store the decision, reason, staff member's ID and name, and time, but only
+   if the suggestion is pending and has no live claim. Claims expire after two minutes.
 2. **Fetch the message.** If it isn't found, mark the suggestion as deleted, tell staff and stop.
 3. **Count the votes** and save the totals. Never count again once they are saved.
 4. **Publish the result.** With a channel set for that decision, post a new card there and save its message ID. Otherwise,
@@ -169,7 +207,7 @@ Rules for when it goes wrong:
 - One note per suggestion. Setting it again replaces it.
 - Allowed on pending, approved and rejected suggestions. Update whichever card is current.
 - If the card can't be updated, still save the note and tell staff.
-- Setting the same text again does nothing.
+- Setting the same text again does nothing, so the note keeps its original writer.
 
 ## DMs to the author
 
@@ -179,41 +217,42 @@ Rules for when it goes wrong:
 | Note added or changed | The new note |
 | Note removed | That the note was removed |
 
-Every DM also has the suggestion, its sID and a link. If it doesn't all fit, shorten the suggestion, as the link has the
-rest. Never name the staff member. If a DM fails, log it without the content and carry on.
+Every DM also has the suggestion, its sID and a link that jumps to its card. Link to the result card if there is one, as
+the original has been deleted. If it doesn't all fit, shorten the suggestion, as the link has the rest. Never name the
+staff member in a DM. If a DM fails, log it without the content and carry on.
 
 ## Data
 
-Three tables. All Stoat IDs are text, and all times are UTC with a time zone.
+Two tables. All Stoat IDs are text, and all times are UTC with a time zone.
 
-**`server_config`**: server ID (primary key), prefix, suggestions channel, approved channel, rejected channel, removed at.
+Every table has an auto-incrementing integer `id` as its primary key, and a separate business ID with a unique constraint.
+Code looks rows up by the business ID. The integer is only for the database, such as foreign keys, and is never shown.
+
+**`server_config`**: ID (primary key), server ID (business ID, unique), prefix, suggestions channel, approved channel,
+rejected channel, removed at.
 
 **`suggestion`**
 
 | Column | Notes |
 |---|---|
-| ID | Internal primary key |
-| sID | Unique |
-| Server ID, author ID | Author ID is empty after `deletedata` |
-| Text, note, reason | Text can be empty after a wipe |
+| ID | Primary key |
+| sID | Business ID, unique |
+| Server ID, author ID, author name | |
+| Note added by, note added by name | Replaced along with the note, and emptied when it is removed |
+| Text, note, reason | Emptied 30 days after a suggestion is deleted |
 | State | pending, approved, rejected or deleted |
 | Channel ID, message ID | The original card. Message ID is unique |
-| Result channel ID, result message ID | Only when a new card was posted |
+| Result channel ID, result message ID | Only when a new card was posted. Message ID is unique |
 | Up votes, down votes | Empty until counted |
-| Decision, resolved by, claimed at | The claim |
+| Decision, resolved by, resolved by name, claimed at | The claim |
 | Published at, DM tried at, finished at | Resolve progress |
 | Created at, deleted at | |
 
-**`blocked`**: kind (user or server), Stoat ID, created at. Kind and ID together are unique.
-
 ### Keeping and deleting data
 
-- **Deleted suggestions:** wipe the text, note and reason after 30 days. Keep the sID, author ID and state.
+- **Deleted suggestions:** wipe the text, note, reason and all names after 30 days. Keep the sID, IDs and state.
 - **Bot removed from a server:** set "removed at", then delete all of that server's data after 30 days. Clear it if the bot
   comes back. On ready, compare the server list with the table to catch removals that happened while offline.
-- **`deletedata`:** covers every server on this Stoat instance. Pending suggestions are deleted along with their messages.
-  On resolved ones, wipe the text, note, reason and author ID, and edit the card to say the content was removed. Decisions
-  and vote totals stay. Work in batches, and make it safe to run again. It must not lift a block.
 - One daily task inside the bot does the 30 day clean up, in batches.
 
 ## Architecture
@@ -234,10 +273,12 @@ Stoat ──> commands / events ──> services ──> models ──> Postgres
   temporarily unavailable.
 - **Cache** holds server config after first use, behind a small async interface so that Redis could replace it. Store plain
   data, including "this server has no config", and clear it on change.
+- **Command handling** uses stoat.py's own `stoat.ext.commands`, including its subcommands and permission checks.
 - **linkd** injects into commands and events. The root context holds the settings, engine, cache and Stoat client. Each
   command or event gets its own context and database session, closed at the end. Closing never commits.
 - **Errors:** expected ones are custom exceptions, which one central handler turns into replies. Anything else gives the
-  user a reference and a link to GitHub Issues, and the same reference is logged.
+  user a reference and a link to GitHub Issues, and the same reference is logged. The
+  function that makes sIDs also makes references, so they look the same.
 
 ### Startup
 
@@ -245,6 +286,8 @@ Stoat ──> commands / events ──> services ──> models ──> Postgres
 2. Set up logging, then telemetry if it is turned on.
 3. Run migrations behind a Postgres advisory lock. Stop if they fail.
 4. Connect to Stoat and start the daily clean up.
+
+If the connection fails or Stoat stops answering pings, keep reconnecting. Only stop if Stoat rejects the token.
 
 On a stop signal, finish the commands already running, then close the Stoat client and database.
 
@@ -256,13 +299,18 @@ All are environment variables.
 |---|---|---|
 | `STOAT_BOT_TOKEN` | Yes | |
 | `DATABASE_URL` | Yes | |
-| `STOAT_API_URL`, `STOAT_WS_URL`, `STOAT_APP_URL` | No | stoat.chat's. The app address is for message links |
-| `BOT_OWNER_ID` | No | None, which turns off the block commands |
+| `STOAT_API_URL`, `STOAT_WS_URL`, `STOAT_APP_URL` | No | stoat.chat's. Set both of the first two or neither. The bot won't start with only one, as its token could go to stoat.chat. The app address is for message links |
 | `DEFAULT_PREFIX` | No | `s!` |
-| `LOG_LEVEL` | No | `INFO` |
+| `LOG_LEVEL` | No | `INFO`. Only affects stdout |
 | `OTEL_ENABLED` | No | `false` |
 
 With telemetry on, use OpenTelemetry's own standard variables for the rest.
+
+`.env.example` lists every setting with its default and a short comment. Update it whenever a setting changes, and never
+put a real secret in it.
+
+**Log levels:** with telemetry on, the bot's own logs (`bot.*`) always go to Grafana from debug up, whatever `LOG_LEVEL`
+is. Libraries only log from info up, to both places, as their debug logs are noisy and could include message content.
 
 ## Stack
 
@@ -277,7 +325,7 @@ These are all approved. Ask before adding anything else, including for settings.
 | IDs | fastnanoid |
 | Logs, traces, metrics and errors | Built in `logging`, and OpenTelemetry to Grafana Cloud |
 | Tools | uv, Ruff, ty and pytest with an async plugin |
-| Docs | Starlight, in `docs/` |
+| Docs | Starlight, in `docs/`, built as a static site |
 
 PyPI's latest stoat.py is 1.2.1, from November 2025, which is why it comes from GitHub. The Docker build therefore needs
 Git, but the final image doesn't.
@@ -288,6 +336,9 @@ Git, but the final image doesn't.
 - **CI on pull requests:** Ruff, ty, tests against a real Postgres, a vulnerability scan and a Docker build. Changes to
   `docs/` alone only build the docs.
 - **Release:** a tag on `main` builds, signs and publishes an x86 image to GitHub's registry. Docs publish from `main`.
+- **Docs hosting:** the site must also deploy from Cloudflare Pages without changes. Keep it fully static, with no server
+  code or Cloudflare adapter, so Pages only needs `docs` as the root directory, the build command and `dist` as the
+  output. Pin the Node version in `docs/`, as Pages reads it from there.
 - **Self-hosting:** a Compose file with the bot and Postgres. The container doesn't run as root.
 - **Repo settings, for the maintainer:** protect `main`, and turn on secret scanning, dependency update pull requests and
   private vulnerability reports.
@@ -313,17 +364,40 @@ Each step is its own pull request. Stop for review after each one.
    nobody.
 5. **Resolving.** *Done when* tests cut it off after every step, run it again, and always end in the right place.
 6. **Notes, DMs and deleted messages.**
-7. **Data and abuse.** `deletedata`, the 30 day clean up and the block commands.
+7. **Data clean up.** The daily task that does the 30 day clean up.
 8. **Telemetry and release.** OpenTelemetry, signed images and the docs site's framework. The maintainer writes the docs.
 
 Until the first release, keep a single migration and regenerate it as the tables change.
 
-### Questions for the prototype
+### Prototype findings
 
-- Do the vote buttons work well on web, desktop and mobile, including after the reactions are cleared?
-- Does removing the opposite vote feel instant, and does it hold up when many people vote at once?
-- Is the 2,000 limit really bytes on stoat.chat? Try a message full of emoji.
-- Do mentions in an embed really ping nobody?
-- What is the right link to a message, on stoat.chat and on a self-hosted instance?
-- Which event arrives when the bot is kicked from a server?
+We tested these on stoat.chat on 25 December 2026, and the maintainer signed off step 1 the same day. The bot ran the
+tests alone unless it says otherwise.
+
+- **The 2,000 limit is bytes.** 500 emoji (2,000 bytes) were accepted and 501 (2,004) refused. Content and embeds share
+  it: 1,000 + 1,000 was accepted and 1,000 + 1,001 refused.
+- **Mentions in an embed don't ping**, while the same one in content does. Confirmed by the maintainer.
+- **Other emoji are refused** on a card with restricted reactions.
+- **Vote buttons survive an edit.**
+- **Removing someone's reaction without Manage Messages** gives 403, even if they never reacted. Votes still arrive, so
+  without it people can hold both votes. `config` must show it as missing.
+- **Removing the opposite vote works**, and took about 330ms from the maintainer's PC. So does removing a vote from a
+  resolved suggestion. The bot tested this by voting as itself, one vote at a time.
+- **Message links** are `<app address>/server/<server>/channel/<channel>/<message>`, from the web app's own "copy link"
+  code. The maintainer confirmed it opens the message on stoat.chat. The API's root address also returns the app address.
+- **Being kicked** should send `ServerMemberLeave` with the bot's own ID, according to the backend's source. We haven't
+  seen it live.
+- **stoat.py doesn't retry if the connection closes during login.** `Reconnect` escapes `start()` and ends the client.
+  The bot must catch it and connect again. We only saw it on the maintainer's PC, where IPv6 connections to Stoat drop.
+- **stoat.py doesn't notice a dead connection.** It sends pings but never checks for a missing reply. With IPv6 dropping,
+  the bot looked online but missed commands for up to 54 seconds, then reconnected. It misses votes too.
+- **stoat.py misses roles created while it is connected.** Handling the event raised a `KeyError`, so the role never
+  reached the cache. Permissions worked out from the cache are then wrong until the bot reconnects.
+
+### Questions still open
+
+- Do the vote buttons work well on desktop and mobile, as well as the web?
+- Does voting hold up when many people vote at once?
+- Does the message link work on a self-hosted instance?
+- Does the kick event arrive as expected?
 - Does stoat.py work out server-wide permissions correctly when a channel's settings differ?
