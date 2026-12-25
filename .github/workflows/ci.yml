@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  pull_request:
+    paths-ignore: ["docs/**"]
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**"]
+
+permissions:
+  contents: read
+
+env:
+  TEST_DATABASE_URL: postgresql://suggestions:suggestions@localhost:5432/suggestions
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &setup-uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run ty check .
+
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13", "3.14"]
+    # stoat.py only lists up to 3.12, so newer versions are for information
+    continue-on-error: ${{ matrix.python != '3.12' }}
+    services:
+      database:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: suggestions
+          POSTGRES_PASSWORD: suggestions
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready --username suggestions --host localhost"
+          --health-interval 3s
+          --health-retries 20
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+    steps:
+      - *checkout
+      - *setup-uv
+      - run: uv sync --locked
+      - run: uv run pytest .
+
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *setup-uv
+      - run: uv audit --locked
+
+  docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - run: docker build .
