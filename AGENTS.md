@@ -68,8 +68,8 @@ uv run alembic upgrade head
 - Ask before adding a dependency.
 - Ask whether a new feature should be premium. Don't decide it yourself. Every feature is free today.
 - Leave the version number alone.
-- When finishing a change, give a changelog entry for it in your reply. Say whether the documentation needs adding to
-  and what is missing, but leave writing it to the maintainer.
+- Once there has been a release, give a changelog entry in your reply when finishing a change. Always say whether the
+  documentation needs adding to and what is missing, but leave writing it to the maintainer.
 
 ## Code style
 
@@ -112,6 +112,8 @@ uv run alembic upgrade head
 - Commands and events stay thin. Logic belongs in a service.
 - Services never import stoat.py. They go through `bot/platform/`, so the library can be replaced and services can be
   tested without Stoat.
+- Use what stoat.py and the other libraries already have, such as `stoat.ext.commands` for prefixes, subcommands and
+  permission checks. Only write our own version if theirs can't do the job, and say why.
 - linkd injects into commands and events only. Services take plain constructor arguments.
 - Settings, the database engine, the cache and the Stoat client live in linkd's root context. Each command or event gets
   its own context with one database session.
@@ -139,7 +141,9 @@ uv run alembic upgrade head
 - States are pending, approved, rejected and deleted. Only a pending suggestion can move to another state.
 - "Resolving" is a temporary claim on a pending suggestion, not a state. It expires after about two minutes, so a crash
   can't lock a suggestion for good.
-- Use the sID everywhere a user sees an ID. It has the same format as v4, and lookups must always check the server too.
+- Use the sID everywhere a user sees an ID, in the format `xxxx-xxxx`, and call it the "suggestion ID" in text shown to
+  users. Lookups must always check the server too.
+- Make every ID the bot creates, such as sIDs and error references, with `generate_id` in `bot/ids.py`.
 - Reactions are the only record of votes until a suggestion is resolved. Don't add a votes table.
 - When someone votes the other way, remove their old reaction.
 - Count every vote except the bot's own reactions. Don't check whether voters are still in the server.
@@ -164,6 +168,8 @@ uv run alembic upgrade head
 
 **Database**
 
+- Every table has an auto-incrementing integer `id` as its primary key, plus a unique business ID, such as the sID or
+  server ID. Look rows up by the business ID, and never show the integer to users.
 - Never load a whole table. Query in batches.
 - Select only the columns you need, and filter in the query rather than in Python.
 - Avoid a query per row. Batch them.
@@ -196,10 +202,15 @@ uv run alembic upgrade head
 - Use Python's built in `logging`, with `log = logging.getLogger(__name__)` in each module. Configure it once, on
   startup.
 - Logs always go to stdout, so self-hosters can read them with telemetry off.
+- With telemetry on, the bot's own debug logs must reach Grafana whatever `LOG_LEVEL` is, so set levels on the handlers,
+  not on the `bot` logger. Keep libraries at info, as their debug logs could include message content.
 - Pass values as arguments, such as `log.info("Resolved %s", suggestion.sID)`, not in an f-string.
 - OpenTelemetry goes to Grafana Cloud for our own deployments. It is off by default, so self-hosters never send us
   anything.
-- Never put suggestion text, notes, usernames or other personal details in spans, metrics or logs.
+- When a user runs a command, log it at debug with their ID and display name, such as
+  `log.debug("%s (%s) approved %s", user.name, user.id, suggestion.sID)`. The name saves looking the user up later.
+- Names only go in logs, never in spans or metrics. Never put suggestion text, reasons, notes or other personal details
+  in any of them.
 - Name spans after the command or event. IDs belong in attributes, not in span names or metric labels.
 
 **Settings and secrets**
