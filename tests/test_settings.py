@@ -13,15 +13,20 @@ def test_defaults():
 
     assert settings.default_prefix == "s!"
     assert settings.log_level == "INFO"
-    assert settings.api_url is None
-    assert settings.websocket_url is None
+    assert settings.api_url == "https://api.stoat.chat"
+    assert settings.websocket_url == "wss://events.stoat.chat"
+    assert settings.is_telemetry_on is False
 
 
 def test_blank_settings_use_the_default():
     settings = load_settings(REQUIRED | {"DEFAULT_PREFIX": "", "STOAT_API_URL": " "})
 
     assert settings.default_prefix == "s!"
-    assert settings.api_url is None
+    assert settings.api_url == "https://api.stoat.chat"
+
+
+def test_telemetry_can_be_turned_on():
+    assert load_settings(REQUIRED | {"OTEL_ENABLED": "True"}).is_telemetry_on is True
 
 
 @pytest.mark.parametrize("scheme", ["postgres", "postgresql", "postgresql+asyncpg"])
@@ -36,9 +41,11 @@ def test_database_url_uses_asyncpg(scheme):
     ("name", "value"),
     [
         ("STOAT_BOT_TOKEN", ""),
+        ("OTEL_ENABLED", "yes"),
         ("DATABASE_URL", ""),
         ("DATABASE_URL", "mysql://user:secret-password@localhost/db"),
         ("DATABASE_URL", "postgresql://user:secret:p@ss:secret@localhost/db"),
+        ("DATABASE_URL", f"{REQUIRED['DATABASE_URL']}?channel_binding=require"),
         ("DEFAULT_PREFIX", "a b"),
         ("STOAT_WS_URL", "wss://events.example.com"),
         ("STOAT_API_URL", "https://api.example.com"),

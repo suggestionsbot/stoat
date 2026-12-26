@@ -22,6 +22,10 @@ PERMISSIONS = {
         "People can vote both ways, and I can't tidy up resolved suggestions",
     ),
     "BYPASS_SLOWMODE": ("Bypass Slowmode", "Slowmode can stop me posting suggestions"),
+    "USE_EXTERNAL_EMOJIS": (
+        "Use External Emojis",
+        "I can't post text with emoji from other servers",
+    ),
 }
 
 

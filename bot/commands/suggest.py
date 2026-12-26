@@ -6,8 +6,8 @@ from stoat.ext import commands
 
 from bot.commands.injection import inject
 from bot.commands.permissions import (
+    SOMETIMES_NEEDED,
     SUGGESTIONS_CHANNEL,
-    Permission,
     check_channel,
     get_server,
 )
@@ -21,7 +21,7 @@ from bot.text import suggestions as suggestion_text
 
 log = logging.getLogger(__name__)
 
-NEEDED: Final = SUGGESTIONS_CHANNEL & ~Permission.BYPASS_SLOWMODE
+NEEDED: Final = SUGGESTIONS_CHANNEL & ~SOMETIMES_NEEDED
 
 
 @commands.command(name="suggest")

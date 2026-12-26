@@ -16,11 +16,12 @@ class InvalidSettings(Exception):
 class Settings:
     bot_token: str = field(repr=False)
     database_url: str = field(repr=False)
-    api_url: str | None
-    websocket_url: str | None
+    api_url: str
+    websocket_url: str
     app_url: str
     default_prefix: str
     log_level: str
+    is_telemetry_on: bool
 
 
 def read_setting(environ: Mapping[str, str], name: str) -> str | None:
@@ -46,6 +47,11 @@ def read_database_url(environ: Mapping[str, str]) -> str:
         msg = "DATABASE_URL must start with postgresql://"
         raise InvalidSettings(msg)
 
+    if "channel_binding" in parsed.query:
+        # Some hosted databases add it. Ignoring it would drop a check they asked for
+        msg = "DATABASE_URL can't use channel_binding, as asyncpg doesn't support it"
+        raise InvalidSettings(msg)
+
     parsed = parsed.set(drivername="postgresql+asyncpg")
     if "sslmode" in parsed.query:
         # Hosted databases use this name, but asyncpg calls it ssl
@@ -56,19 +62,22 @@ def read_database_url(environ: Mapping[str, str]) -> str:
     return parsed.render_as_string(hide_password=False)
 
 
-def read_stoat_addresses(environ: Mapping[str, str]) -> tuple[str | None, str | None]:
+def read_stoat_addresses(environ: Mapping[str, str]) -> tuple[str, str]:
     api_url = read_setting(environ, "STOAT_API_URL")
     websocket_url = read_setting(environ, "STOAT_WS_URL")
-    if (api_url is None) != (websocket_url is None):
-        # The missing one would default to stoat.chat, and get sent the token
+    if api_url is None and websocket_url is None:
+        return "https://api.stoat.chat", "wss://events.stoat.chat"
+
+    if api_url is None or websocket_url is None:
+        # Using stoat.chat for the missing one would send it the token
         msg = "Set both STOAT_API_URL and STOAT_WS_URL, or neither"
         raise InvalidSettings(msg)
 
-    if api_url and not api_url.startswith(("https://", "http://")):
+    if not api_url.startswith(("https://", "http://")):
         msg = "STOAT_API_URL must start with https:// or http://"
         raise InvalidSettings(msg)
 
-    if websocket_url and not websocket_url.startswith(("wss://", "ws://")):
+    if not websocket_url.startswith(("wss://", "ws://")):
         msg = "STOAT_WS_URL must start with wss:// or ws://"
         raise InvalidSettings(msg)
 
@@ -91,6 +100,11 @@ def load_settings(environ: Mapping[str, str]) -> Settings:
         msg = f"LOG_LEVEL must be one of {', '.join(LOG_LEVELS)}"
         raise InvalidSettings(msg)
 
+    otel_enabled = (read_setting(environ, "OTEL_ENABLED") or "false").lower()
+    if otel_enabled not in {"true", "false"}:
+        msg = "OTEL_ENABLED must be true or false"
+        raise InvalidSettings(msg)
+
     api_url, websocket_url = read_stoat_addresses(environ)
     app_url = read_setting(environ, "STOAT_APP_URL") or "https://stoat.chat"
     if not app_url.startswith(("https://", "http://")):
@@ -105,4 +119,5 @@ def load_settings(environ: Mapping[str, str]) -> Settings:
         app_url=app_url.rstrip("/"),
         default_prefix=default_prefix,
         log_level=log_level,
+        is_telemetry_on=otel_enabled == "true",
     )

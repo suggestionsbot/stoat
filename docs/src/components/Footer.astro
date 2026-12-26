@@ -1,0 +1,35 @@
+---
+import Default from "@astrojs/starlight/components/Footer.astro";
+import SocialIcons from "./SocialIcons.astro";
+import ThemeSelect from "@astrojs/starlight/components/ThemeSelect.astro";
+
+const { hasSidebar } = Astro.locals.starlightRoute;
+---
+
+{
+  hasSidebar ? (
+    <Default />
+  ) : (
+    // Small screens hide these in the title bar, and these pages have no menu to hold them
+    <footer>
+      <SocialIcons />
+      <ThemeSelect />
+    </footer>
+  )
+}
+
+<style>
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.5rem;
+    padding-block: 1.5rem;
+  }
+
+  @media (min-width: 50rem) {
+    footer {
+      display: none;
+    }
+  }
+</style>

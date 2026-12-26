@@ -28,16 +28,22 @@ CHANNEL_ID: Final = re.compile(r"<#(\w{26})>|(\w{26})")
     usage=config_text.USAGE,
     invoke_without_command=True,
     case_insensitive=True,
-    ignore_extra=False,
 )
 @commands.check(is_manager)
 @inject
 async def show_config(
     context: commands.Context,
+    *,
+    unknown: str = "",
     config: ConfigService = linkd.INJECTED,
     settings: Settings = linkd.INJECTED,
 ) -> None:
+    if unknown:
+        msg = "There is no such setting"
+        raise commands.TooManyArguments(msg)
+
     current = await config.get(get_server(context).id)
+
     needed: dict[str, Permission] = {}
     for channel_id, permissions in (
         (current.suggestions_channel_id, SUGGESTIONS_CHANNEL),

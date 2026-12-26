@@ -35,6 +35,7 @@ def create_http_error(
 def create_message(content="s!help", *, server_id="SERVER", bot=None, webhook=None):
     author = SimpleNamespace(id="AUTHOR", name="sam", display_name="Sam", bot=bot)
     return SimpleNamespace(
+        id="MESSAGE",
         content=content,
         author_id=author.id,
         attachments=[],
@@ -42,7 +43,7 @@ def create_message(content="s!help", *, server_id="SERVER", bot=None, webhook=No
         webhook=webhook,
         get_author=lambda: author,
         get_server=lambda: (None, server_id),
-        channel=SimpleNamespace(send=AsyncMock()),
+        channel=SimpleNamespace(id="CHANNEL", send=AsyncMock()),
         delete=AsyncMock(),
     )
 

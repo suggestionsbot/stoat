@@ -10,6 +10,7 @@ from sqlmodel import select
 from bot.database import create_session
 from bot.models import Suggestion
 from bot.platform.errors import MissingError
+from tests.servers import IDEAS
 
 
 class FakePlatform:
@@ -135,5 +136,7 @@ async def change_rows(bot, **values):
 
 async def vote(bot, platform, user_id, emoji, message_id="CARD 1"):
     platform.reactions[message_id, emoji].add(user_id)
-    event = SimpleNamespace(message_id=message_id, user_id=user_id, emoji=emoji)
+    event = SimpleNamespace(
+        channel_id=IDEAS, message_id=message_id, user_id=user_id, emoji=emoji
+    )
     await asyncio.create_task(bot.on_message_react(event))

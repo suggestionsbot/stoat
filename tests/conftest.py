@@ -1,3 +1,4 @@
+import logging
 import os
 import secrets
 from collections.abc import AsyncIterator
@@ -100,3 +101,13 @@ async def staff(bot, member, platform):
         await vote(bot, platform, user_id, emoji)
 
     return add_member(bot, "STAFF", ["BOTS"])
+
+
+@pytest.fixture
+def restore_logging():
+    root, bot = logging.getLogger(), logging.getLogger("bot")
+    before = (root.handlers, root.level, bot.level)
+    yield
+    root.handlers = before[0]
+    root.setLevel(before[1])
+    bot.setLevel(before[2])

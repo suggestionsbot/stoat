@@ -19,6 +19,11 @@ def create_platform(**methods):
     return Platform(SimpleNamespace(**methods))  # ty: ignore[invalid-argument-type]
 
 
+def create_proxy_error():
+    """A 404 page from something in front of Stoat, such as while it restarts."""
+    return stoat.NotFound(SimpleNamespace(status=404, reason=""), "404 page not found")  # ty: ignore[invalid-argument-type]
+
+
 async def post(send_message):
     return await create_platform(send_message=send_message).post_card(
         "CHANNEL", Card("Title", "Hi <@USER>", "#FFD663"), vote_emoji=("👍", "👎")
@@ -45,6 +50,7 @@ async def test_cards_only_put_text_in_the_embed_where_it_cannot_ping():
     ("error", "expected"),
     [
         (create_error(stoat.NotFound, 404), MissingError),
+        (create_proxy_error(), PlatformError),
         (create_error(stoat.Forbidden, 403), ForbiddenError),
         (create_error(stoat.InternalServerError, 500), PlatformError),
         (ConnectionResetError(), PlatformError),
