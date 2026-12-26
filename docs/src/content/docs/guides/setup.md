@@ -1,6 +1,6 @@
 ---
 title: Set up the bot
-description: Give the bot its permissions and choose where suggestions go.
+description: Add the bot, give it its permissions and choose where suggestions go.
 sidebar:
   order: 1
 ---
@@ -8,7 +8,12 @@ sidebar:
 You need the Manage Server permission. It has to come from your role across the whole server, not from one channel's
 settings. The server's owner can always change the settings.
 
-## 1. Give the bot its permissions
+## 1. Add the bot
+
+[Add Suggestions to your server](https://stoat.chat/bot/01MANMN6VC6DYM40EMM0YB371A).
+If you host your own copy, use its invite link instead.
+
+## 2. Give the bot its permissions
 
 Give the bot's role these permissions, at least in the channels it will use:
 
@@ -22,7 +27,7 @@ Give the bot's role these permissions, at least in the channels it will use:
 | Manage Messages | People can vote both ways, and the bot can't tidy up finished suggestions |
 | Bypass Slowmode | Slowmode can stop it from posting |
 
-## 2. Choose the suggestions channel
+## 3. Choose the suggestions channel
 
 ```
 s!config suggestions #suggestions
@@ -30,7 +35,7 @@ s!config suggestions #suggestions
 
 Type `#` and pick a channel, or use the channel's name or ID.
 
-## 3. Check it
+## 4. Check it
 
 ```
 s!config
