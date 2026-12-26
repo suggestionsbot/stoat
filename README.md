@@ -58,16 +58,6 @@ docker compose up -d --build
 `.env.example` explains the other settings, including how to use your own Stoat instance. The bot sends no telemetry
 unless you turn it on.
 
-## Your data
-
-The bot stores suggestions, notes, reasons, and the names and IDs of the people who wrote or handled them.
-
-- When a pending suggestion's card is deleted, the bot wipes its text and names after 30 days.
-- When the bot is removed from a server, it deletes that server's data after 30 days. Adding it back before then keeps
-  everything.
-
-The clean up runs once a day, so it can take a day longer. Cards already posted in Stoat stay there.
-
 ## Getting help
 
 Report bugs in [Issues](https://github.com/suggestionsbot/stoat/issues), and ask questions or share ideas in
