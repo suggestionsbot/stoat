@@ -4,9 +4,10 @@ import SuggestionCard from "./SuggestionCard.astro";
 
 const { data } = Astro.locals.starlightRoute.entry;
 const { title = data.title, tagline, actions = [] } = data.hero ?? {};
+const isLanding = Astro.url.pathname === "/";
 ---
 
-<div class="hero">
+<div class:list={["hero", { landing: isLanding }]}>
   <div class="copy">
     <h1 id="_top" data-page-title>{title}</h1>
     <p>{tagline}</p>
@@ -20,7 +21,7 @@ const { title = data.title, tagline, actions = [] } = data.hero ?? {};
       }
     </div>
   </div>
-  <SuggestionCard />
+  {isLanding && <SuggestionCard />}
 </div>
 
 <style>
@@ -60,9 +61,14 @@ const { title = data.title, tagline, actions = [] } = data.hero ?? {};
   }
 
   .actions :global(a) {
+    min-height: 2.75rem;
     margin: 0;
     color: var(--brand-ink);
     border: 2px solid var(--brand-ink);
+  }
+
+  .actions :global(a:hover) {
+    background: #24130026;
   }
 
   .actions :global(a.primary) {
@@ -70,9 +76,16 @@ const { title = data.title, tagline, actions = [] } = data.hero ?? {};
     background: var(--brand-ink);
   }
 
+  .actions :global(a.primary:hover) {
+    background: #4a2a06;
+  }
+
   @media (min-width: 60rem) {
-    .hero {
+    .hero.landing {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+      /* Room for the results, so the page doesn't move when they appear */
+      grid-template-rows: minmax(35.5rem, auto);
+      padding-block: 2.5rem;
       gap: 4rem;
     }
   }
