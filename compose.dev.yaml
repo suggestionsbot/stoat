@@ -1,0 +1,20 @@
+# For working on the bot. Builds it from this folder and lets the tests reach the database:
+#   docker compose -f compose.dev.yaml up -d --build
+services:
+  bot:
+    extends:
+      file: compose.yaml
+      service: bot
+    build: .
+    image: stoat-bot
+
+  database:
+    extends:
+      file: compose.yaml
+      service: database
+    ports:
+      # Only reachable from this machine
+      - "127.0.0.1:5432:5432"
+
+volumes:
+  database:

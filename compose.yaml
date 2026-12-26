@@ -1,7 +1,10 @@
+# Runs the released bot. To build it from this folder instead, use compose.dev.yaml
 services:
   bot:
-    build: .
+    image: ghcr.io/suggestionsbot/stoat:0.1.0-beta
     restart: unless-stopped
+    mem_limit: 256m
+    cpus: 1
     env_file: .env
     environment:
       DATABASE_URL: postgresql://suggestions:${POSTGRES_PASSWORD:-suggestions}@database:5432/suggestions
@@ -12,12 +15,11 @@ services:
   database:
     image: postgres:18-alpine
     restart: unless-stopped
+    mem_limit: 256m
+    cpus: 1
     environment:
       POSTGRES_USER: suggestions
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-suggestions}
-    ports:
-      # Only reachable from this machine, for running the tests
-      - "127.0.0.1:5432:5432"
     volumes:
       - database:/var/lib/postgresql
     healthcheck:
