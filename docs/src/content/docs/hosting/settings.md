@@ -47,8 +47,10 @@ change it there if you use Compose.
 
 ## Logs
 
-Logs go to the container's output. Each line about a command or event ends with the IDs of the server, channel, user and
-suggestion involved.
+Logs always go to the container's output, even with [telemetry](#telemetry) on. Docker keeps them until the container is
+removed, unless you [limit their size](https://docs.docker.com/engine/logging/configure/).
+
+Each line about a command or event ends with the IDs of the server, channel, user and suggestion involved.
 
 At `DEBUG`, the logs also show who ran each command, with their name. They never include what people wrote in suggestions,
 reasons or notes.
@@ -67,4 +69,5 @@ service over HTTP. OpenTelemetry's own variables say where:
 This always includes the bot's debug logs, whatever `LOG_LEVEL` is, so the service receives the names of people who run
 commands.
 
-If the service is down, the bot logs a warning and keeps working.
+If the service is down, the bot logs a warning and keeps working. If a setting is wrong, the bot stops before telemetry
+starts, so look for that error in the container's output.
