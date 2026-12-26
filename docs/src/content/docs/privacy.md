@@ -9,9 +9,6 @@ This policy covers the public Suggestions bot on [Stoat](https://stoat.chat), th
 website, stoat.suggestions.gg. Together they are "the Service". Oof Software Limited ("we", "us") runs both. By using the
 Service, you agree to this policy.
 
-Anyone can host their own copy of the bot. We can't see the data in those copies, so ask whoever runs one how they handle
-it. The Suggestions bot for Discord has [its own policy](https://suggestions.gg/privacy).
-
 ## What we collect
 
 ### When you use the bot
@@ -33,8 +30,12 @@ aren't commands. If the bot hits an unexpected error, the details we log could i
 
 ### When you visit this website
 
-The website has no analytics, adverts or accounts. It saves your choice of light or dark theme in your browser and doesn't
-send it to us. Cloudflare hosts the website, and handles details such as your IP address to deliver it.
+We run our own copy of Plausible Analytics to see how many people visit and which pages they read. It records the page, the
+site you came from, your browser, operating system and type of device, your rough location, and how long you spend on the
+page and how far you scroll. It doesn't use cookies or store your IP address.
+
+The website has no adverts or accounts. It saves your choice of light or dark theme in your browser and doesn't send it to
+us. Cloudflare hosts the website, and handles details such as your IP address to deliver it.
 
 ## How we use it
 
@@ -43,7 +44,7 @@ We use this information to:
 - run the bot and the website
 - find and fix problems
 - answer your questions and requests
-- understand how the bot is used, so we can improve it
+- understand how the bot and website are used, so we can improve them
 
 ## Who we share it with
 

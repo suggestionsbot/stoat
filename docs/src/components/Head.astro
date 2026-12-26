@@ -3,9 +3,24 @@ import Default from "@astrojs/starlight/components/Head.astro";
 import { Font } from "astro:assets";
 
 const preview = new URL("/preview.png", Astro.site);
+const plausible = "https://ruru.ouch.nz/r";
+// Only set for the live site, so previews and other people's builds aren't counted
+const plausibleId = process.env.PLAUSIBLE_ID;
 ---
 
 <Default />
 <meta property="og:image" content={preview} />
 <meta property="og:image:alt" content="Suggestion cards with votes for and against" />
 <Font cssVariable="--font-barlow" preload />
+{
+  plausibleId && (
+    <>
+      <script is:inline async src={`${plausible}/${plausibleId}.js`} />
+      <script is:inline define:vars={{ endpoint: `${plausible}/e` }}>
+        window.plausible = window.plausible || function () { (plausible.q = plausible.q || []).push(arguments); };
+        plausible.init = plausible.init || function (options) { plausible.o = options || {}; };
+        plausible.init({ endpoint });
+      </script>
+    </>
+  )
+}

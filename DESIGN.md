@@ -382,6 +382,8 @@ Git, but the final image doesn't.
 - **Docs hosting:** the site must also deploy from Cloudflare Pages without changes. Keep it fully static, with no server
   code or Cloudflare adapter, so Pages only needs `docs` as the root directory, the build command and `dist` as the
   output. Pin the Node version in `docs/`, as Pages reads it from there.
+- **Website analytics:** Plausible, on the maintainer's own server. The live site gets its script ID from `PLAUSIBLE_ID`
+  when it is built. Without one, the site has no analytics, so previews and other people's builds aren't counted.
 - **Self-hosting:** a Compose file with the bot and Postgres. The container doesn't run as root.
 - **Repo settings, for the maintainer:** protect `main`, and turn on secret scanning, dependency update pull requests and
   private vulnerability reports.
