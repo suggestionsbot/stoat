@@ -13,8 +13,8 @@ def test_defaults():
 
     assert settings.default_prefix == "s!"
     assert settings.log_level == "INFO"
-    assert settings.api_url is None
-    assert settings.websocket_url is None
+    assert settings.api_url == "https://api.stoat.chat"
+    assert settings.websocket_url == "wss://events.stoat.chat"
     assert settings.is_telemetry_on is False
 
 
@@ -22,7 +22,7 @@ def test_blank_settings_use_the_default():
     settings = load_settings(REQUIRED | {"DEFAULT_PREFIX": "", "STOAT_API_URL": " "})
 
     assert settings.default_prefix == "s!"
-    assert settings.api_url is None
+    assert settings.api_url == "https://api.stoat.chat"
 
 
 def test_telemetry_can_be_turned_on():

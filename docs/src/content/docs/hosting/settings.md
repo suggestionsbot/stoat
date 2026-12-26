@@ -23,8 +23,8 @@ The bot connects to stoat.chat unless you set these:
 
 | Setting | Example | What it is |
 |---|---|---|
-| `STOAT_API_URL` | `https://api.stoat.chat/0.8` | The API's address |
-| `STOAT_WS_URL` | `wss://events.stoat.chat/` | The address for events |
+| `STOAT_API_URL` | `https://api.stoat.chat` | The API's address |
+| `STOAT_WS_URL` | `wss://events.stoat.chat` | The address for events |
 | `STOAT_APP_URL` | `https://stoat.chat` | Where people open Stoat in a browser. Links to suggestions start with this |
 
 Set both `STOAT_API_URL` and `STOAT_WS_URL`, or neither. The bot won't start with only one, because it could send your

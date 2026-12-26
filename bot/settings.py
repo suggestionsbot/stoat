@@ -16,8 +16,8 @@ class InvalidSettings(Exception):
 class Settings:
     bot_token: str = field(repr=False)
     database_url: str = field(repr=False)
-    api_url: str | None
-    websocket_url: str | None
+    api_url: str
+    websocket_url: str
     app_url: str
     default_prefix: str
     log_level: str
@@ -57,19 +57,22 @@ def read_database_url(environ: Mapping[str, str]) -> str:
     return parsed.render_as_string(hide_password=False)
 
 
-def read_stoat_addresses(environ: Mapping[str, str]) -> tuple[str | None, str | None]:
+def read_stoat_addresses(environ: Mapping[str, str]) -> tuple[str, str]:
     api_url = read_setting(environ, "STOAT_API_URL")
     websocket_url = read_setting(environ, "STOAT_WS_URL")
-    if (api_url is None) != (websocket_url is None):
-        # The missing one would default to stoat.chat, and get sent the token
+    if api_url is None and websocket_url is None:
+        return "https://api.stoat.chat", "wss://events.stoat.chat"
+
+    if api_url is None or websocket_url is None:
+        # Using stoat.chat for the missing one would send it the token
         msg = "Set both STOAT_API_URL and STOAT_WS_URL, or neither"
         raise InvalidSettings(msg)
 
-    if api_url and not api_url.startswith(("https://", "http://")):
+    if not api_url.startswith(("https://", "http://")):
         msg = "STOAT_API_URL must start with https:// or http://"
         raise InvalidSettings(msg)
 
-    if websocket_url and not websocket_url.startswith(("wss://", "ws://")):
+    if not websocket_url.startswith(("wss://", "ws://")):
         msg = "STOAT_WS_URL must start with wss:// or ws://"
         raise InvalidSettings(msg)
 
