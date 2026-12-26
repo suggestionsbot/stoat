@@ -58,6 +58,10 @@ def use_as_help(monkeypatch, client, handler):
     return command
 
 
+async def do_nothing(context):
+    pass
+
+
 def fail_with(error):
     async def handler(context):
         raise error
@@ -101,7 +105,7 @@ async def test_help(client, content):
     assert reply.description.startswith("`s!help` Shows this message")
     assert links.SOURCE_CODE in reply.description
     assert len(reply.description.encode()) < 2000
-    message.delete.assert_awaited_once()
+    message.delete.assert_not_awaited()
 
 
 async def test_a_phone_only_capitalises_the_first_letter_of_the_prefix(client):
@@ -113,23 +117,27 @@ async def test_a_phone_only_capitalises_the_first_letter_of_the_prefix(client):
     assert {"myBot!", "MyBot!"} <= set(prefixes)
 
 
-async def test_command_messages_are_left_alone_in_dms(client):
-    message = create_message(server_id="")
+async def test_command_messages_are_only_deleted_in_servers(client, monkeypatch):
+    use_as_help(monkeypatch, client, do_nothing)
+    in_server, in_dm = create_message(), create_message(server_id="")
 
-    await send(client, message)
+    await send(client, in_server)
+    await send(client, in_dm)
 
-    get_reply(message)
-    message.delete.assert_not_awaited()
+    in_server.delete.assert_awaited_once()
+    in_dm.delete.assert_not_awaited()
 
 
 @pytest.mark.parametrize("error", [create_http_error(), TimeoutError()])
-async def test_failing_to_delete_the_command_is_only_logged(client, caplog, error):
+async def test_failing_to_delete_the_command_is_only_logged(
+    client, monkeypatch, caplog, error
+):
+    use_as_help(monkeypatch, client, do_nothing)
     message = create_message()
     message.delete.side_effect = error
 
     await send(client, message)
 
-    get_reply(message)
     assert "Couldn't delete a command message in SERVER" in caplog.text
 
 
@@ -195,7 +203,6 @@ async def test_without_send_embeds_the_answer_is_plain_text_and_asks_for_it(clie
     (content,) = message.channel.send.await_args.args
     assert content.startswith(f"**{help_text.TITLE}**\n`s!help` Shows this message")
     assert content.endswith(error_text.MISSING_SEND_EMBEDS)
-    message.delete.assert_awaited_once()
 
 
 async def send_and_wait(client, monkeypatch, message, error=None):

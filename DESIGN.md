@@ -64,8 +64,8 @@ The default prefix is `s!`. Servers can change it, and mentioning the bot always
 - Channels can be given as a mention, an ID or a name. Only look in the current server, and ask for a mention if two
   channels share the name.
 - Once a command succeeds and the bot has answered, delete the user's command message. If that fails, log it without the
-  content and carry on. Leave the message if the command fails, so the user can fix it and try again. Skip this in DMs,
-  as the bot can't delete other people's messages there.
+  content and carry on. Leave the message if the command fails, so the user can fix it and try again. Skip this for
+  `help`, whose answer stays too, and in DMs, as the bot can't delete other people's messages there.
 - Log every command at debug with the user's ID and display name, the server ID, and the sID if there is one. For staff
   commands this records who approved, rejected or changed a note. Never log the text, reason or note.
 - Delete the bot's own answers once there has been time to read them: after 30 seconds, or longer for long ones, at 10

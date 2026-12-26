@@ -36,8 +36,8 @@ You can reply to a suggestion's card instead of typing its ID.
 | `s!config rejected <channel or off>` | Sets where rejected suggestions go |
 | `s!config prefix <prefix>` | Changes the prefix |
 
-When a command works, the bot deletes the message you typed. If something goes wrong it leaves your message there, so you
-can fix it and try again.
+When a command works, the bot deletes the message you typed, unless it was `s!help`. If something goes wrong it leaves
+your message there, so you can fix it and try again.
 
 The bot also deletes its own answers in servers, after 30 seconds or longer if there is a lot to read. It keeps the
 answer to `s!help`, answers in direct messages, and errors with a reference for you to report.

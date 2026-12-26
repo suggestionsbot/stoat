@@ -12,6 +12,7 @@ from stoat.ext import commands
 
 from bot.cache.config import ConfigCache
 from bot.commands import ALL_COMMANDS
+from bot.commands.help import show_help
 from bot.commands.permissions import check_bot_can_answer
 from bot.commands.replies import ERROR_COLOUR, reply
 from bot.connection import HeartbeatAdapter, QueueingHTTPClient, ReconnectingShard
@@ -281,7 +282,8 @@ class SuggestionsBot(commands.Bot):
     async def on_command_completion(
         self, event: commands.CommandCompletionEvent, /
     ) -> None:
-        await delete_command_message(event.context.message)
+        if event.context.command is not show_help:
+            await delete_command_message(event.context.message)
 
     async def on_command_error(self, event: commands.CommandErrorEvent, /) -> None:
         await reply_to_error(event.context, event.error)
