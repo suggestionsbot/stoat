@@ -4,8 +4,8 @@ import { Font } from "astro:assets";
 
 const preview = new URL("/preview.png", Astro.site);
 const plausible = "https://ruru.ouch.nz/r";
-// Only set for the live site, so previews and other people's builds aren't counted
-const plausibleId = process.env.PLAUSIBLE_ID;
+// Cloudflare Pages sets this, so previews and other people's builds aren't counted
+const isLive = process.env.CF_PAGES_BRANCH === "main";
 ---
 
 <Default />
@@ -13,9 +13,9 @@ const plausibleId = process.env.PLAUSIBLE_ID;
 <meta property="og:image:alt" content="Suggestion cards with votes for and against" />
 <Font cssVariable="--font-barlow" preload />
 {
-  plausibleId && (
+  isLive && (
     <>
-      <script is:inline async src={`${plausible}/${plausibleId}.js`} />
+      <script is:inline async src={`${plausible}/PZf8o3aWFHKzUyzWGrG-c.js`} />
       <script is:inline define:vars={{ endpoint: `${plausible}/e` }}>
         window.plausible = window.plausible || function () { (plausible.q = plausible.q || []).push(arguments); };
         plausible.init = plausible.init || function (options) { plausible.o = options || {}; };
