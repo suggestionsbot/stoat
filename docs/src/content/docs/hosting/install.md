@@ -7,10 +7,6 @@ sidebar:
 
 You need a computer that stays on, with Git and Docker with Compose.
 
-:::note
-There hasn't been a release yet. Until there is, an update may mean starting again with an empty database.
-:::
-
 ## 1. Create a bot
 
 In Stoat, open your settings and go to **My Bots**. Create a bot and copy its token. Anyone with the token can control your
