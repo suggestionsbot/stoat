@@ -15,7 +15,8 @@ If you host your own copy, use its invite link instead.
 
 ## 2. Give the bot its permissions
 
-Give the bot's role these permissions, at least in the channels it will use:
+Stoat doesn't give the bot a role when you add it. In your server's settings, create a role with these permissions, then
+give that role to the bot:
 
 | Permission | What goes wrong without it |
 |---|---|

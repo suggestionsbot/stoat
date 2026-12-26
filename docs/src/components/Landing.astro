@@ -10,7 +10,7 @@ const steps = [
   {
     command: "👍 or 👎",
     title: "Everyone votes",
-    text: "One tap to vote. Voting the other way moves your vote, so nobody counts twice.",
+    text: "One tap to vote. Voting the other way moves your vote.",
   },
   {
     command: "s!approve Great idea",
@@ -31,7 +31,7 @@ const features = [
 const install = `git clone https://github.com/suggestionsbot/stoat.git
 cd stoat
 cp .env.example .env
-# Add your bot token to .env, then:
+# Add your bot token and a database password to .env, then:
 docker compose up -d --build`;
 ---
 
@@ -97,7 +97,6 @@ docker compose up -d --build`;
   }
 
   h2 {
-    max-width: 24ch;
     color: var(--sl-color-white);
     font-size: clamp(1.8rem, 4vw, 2.6rem);
     font-weight: 700;

@@ -77,4 +77,4 @@ Start one copy of the bot for each token. Two copies would both answer every com
 
 ## Have us host it
 
-If you'd like us to run a copy for you, [get in touch](https://suggestions.gg/contact).
+If you'd like us to run a copy for you, [ask us on Discord](https://suggestions.gg/contact).

@@ -33,4 +33,4 @@ Cards already posted in Stoat stay there after the bot is removed. Delete those 
 ## Logs
 
 The bot also logs what it does, including IDs. Debug logs hold the names of people who run commands. Whoever hosts the bot
-decides how long to keep them.
+decides how long to keep them, and can send them to a monitoring service, debug logs included.
