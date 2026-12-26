@@ -41,8 +41,9 @@ Whoever hosts the bot can also turn on telemetry, which sends a record of each c
 IDs, but no names or anything people wrote:
 
 - When someone votes on a pending suggestion, it records their user ID, which way they voted, and the IDs of the
-  suggestion, channel and message. It doesn't record who reacts to finished suggestions or other messages.
-- When a message the bot can see is deleted, it records the IDs of the channel and message.
+  suggestion, server, channel and message. It doesn't record who reacts to finished suggestions or other messages.
+- When a pending suggestion's message or channel is deleted, it records the ID of the channel, and of the message if that
+  was what got deleted. It leaves out other deletions, unless the database fails while the bot checks one.
 
 ## The public bot
 
