@@ -2,6 +2,7 @@
 services:
   bot:
     image: ghcr.io/suggestionsbot/stoat:latest
+    container_name: suggestions-stoat
     restart: unless-stopped
     mem_limit: 256m
     cpus: 1
@@ -14,6 +15,7 @@ services:
 
   database:
     image: postgres:18-alpine
+    container_name: suggestions-stoat-database
     restart: unless-stopped
     mem_limit: 256m
     cpus: 1
