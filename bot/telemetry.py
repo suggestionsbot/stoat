@@ -39,6 +39,7 @@ def configure_telemetry() -> None:
     Everything is sent from other threads, and the rest is sent when Python exits.
     """
     os.environ.setdefault("OTEL_SERVICE_NAME", "suggestions-stoat")
+    logging.getLogger("opentelemetry.util.re").addFilter(hide_header)
 
     tracer_provider = TracerProvider()
     tracer_provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
@@ -52,6 +53,13 @@ def configure_telemetry() -> None:
     handler = LoggingHandler(logger_provider=logger_provider)
     handler.addFilter(add_details)
     logging.getLogger().addHandler(handler)
+
+
+def hide_header(record: logging.LogRecord) -> bool:
+    """OpenTelemetry logs the whole of a mistyped header, which could hold a key."""
+    record.msg = "Ignored an OpenTelemetry header that isn't in the form name=value"
+    record.args = ()
+    return True
 
 
 @contextmanager

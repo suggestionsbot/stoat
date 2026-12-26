@@ -24,10 +24,11 @@ from tests.suggestions import get_row
 
 PROGRAM = """
 import logging
+import os
 from bot.logs import configure_logging
 from bot.telemetry import configure_telemetry, track
 
-configure_logging("ERROR")
+configure_logging(os.environ.get("LOG_LEVEL", "ERROR"))
 configure_telemetry()
 with track("suggest", server_id="SERVER-1"):
     logging.getLogger("bot.commands").debug("from the bot")
@@ -70,10 +71,11 @@ def collector():
     server.server_close()
 
 
-def run_program(url):
+def run_program(url, **extra):
     environ = os.environ | {
         "OTEL_EXPORTER_OTLP_ENDPOINT": url,
         "OTEL_EXPORTER_OTLP_TIMEOUT": "1",
+        **extra,
     }
     return subprocess.run(  # noqa: S603
         [sys.executable, "-c", PROGRAM],
@@ -98,6 +100,16 @@ def test_everything_is_sent_before_the_bot_exits(collector):
     assert b"suggestions-stoat" in logs
     assert b"suggest" in collector.received["/v1/traces"]
     assert b"bot.handler.duration" in collector.received["/v1/metrics"]
+
+
+def test_a_mistyped_header_is_reported_without_its_key(collector):
+    headers = "Authorization: Basic frogs"
+    result = run_program(
+        collector.url, OTEL_EXPORTER_OTLP_HEADERS=headers, LOG_LEVEL="WARNING"
+    )
+
+    assert "Ignored an OpenTelemetry header" in result.stdout
+    assert "frogs" not in result.stdout + result.stderr
 
 
 def test_an_outage_does_not_stop_the_bot():
