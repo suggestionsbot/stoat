@@ -18,9 +18,9 @@ from bot.logs import LOG_DETAILS, configure_logging
 from bot.services.config import ConfigService
 from bot.services.resolving import ResolveService
 from bot.services.suggestions import SuggestionService
-from bot.services.votes import UP, VoteService
+from bot.services.votes import DOWN, UP, VoteService
 from tests.servers import SERVER, run
-from tests.suggestions import get_row
+from tests.suggestions import get_row, vote
 
 PROGRAM = """
 import logging
@@ -162,6 +162,29 @@ async def test_failures_and_durations_use_the_same_name(bot, manager, monkeypatc
     assert names == ["config", "config"]
 
 
+async def test_votes_are_recorded_but_other_reactions_are_not(
+    bot, member, platform, spans, monkeypatch
+):
+    durations = []
+    metric = SimpleNamespace(record=lambda _, labels: durations.append(labels["handler"]))
+    await run(bot, member, "s!suggest Frogs")
+    row = await get_row(bot)
+    spans.clear()
+    monkeypatch.setattr(telemetry, "DURATION", metric)
+
+    await vote(bot, platform, "FAN", UP, message_id="CHAT")
+    assert (spans.get_finished_spans(), durations) == ((), [])
+
+    await vote(bot, platform, "FAN", UP)
+    await vote(bot, platform, "FAN", DOWN)
+
+    first, second = spans.get_finished_spans()
+    assert (first.attributes["vote"], second.attributes["vote"]) == ("up", "down")
+    assert first.attributes["user_id"] == "FAN"
+    assert first.attributes["suggestion_id"] == row.sID
+    assert durations == ["message_react", "message_react"]
+
+
 async def test_a_failed_event_is_marked(bot, platform, spans, monkeypatch):
     monkeypatch.setattr(VoteService, "handle_vote", AsyncMock(side_effect=OSError))
     event = SimpleNamespace(channel_id="C", message_id="CARD", user_id="A", emoji=UP)
@@ -171,6 +194,8 @@ async def test_a_failed_event_is_marked(bot, platform, spans, monkeypatch):
     (span,) = spans.get_finished_spans()
     assert span.name == "message_react"
     assert span.status.description == "OSError"
+    # It failed before finding out whether this was a suggestion
+    assert "user_id" not in span.attributes
 
 
 @pytest.mark.usefixtures("restore_logging")

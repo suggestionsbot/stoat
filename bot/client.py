@@ -188,13 +188,13 @@ class SuggestionsBot(commands.Bot):
         if self.me is not None and event.user_id == self.me.id:
             return
 
+        # The user's ID is only recorded once the message turns out to be a suggestion
         await self.handle_event(
             "message_react",
             handle_vote,
             event,
             channel_id=event.channel_id,
             message_id=event.message_id,
-            user_id=event.user_id,
         )
 
     async def on_message_delete(self, event: stoat.MessageDeleteEvent, /) -> None:

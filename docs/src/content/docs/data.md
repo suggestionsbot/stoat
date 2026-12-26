@@ -17,7 +17,7 @@ For each server, the bot stores the prefix and channels you've set. For each sug
 - when each of these happened
 
 The database doesn't hold who voted, as votes are only reactions on the message in Stoat. Telemetry does record who
-reacted, if the host has [turned it on](#logs-and-telemetry).
+voted and which way, if the host has [turned it on](#logs-and-telemetry).
 
 ## When it deletes data
 
@@ -40,8 +40,8 @@ decides how long to keep them, and can send them to a monitoring service, debug 
 Whoever hosts the bot can also turn on telemetry, which sends a record of each command and event to that service. It holds
 IDs, but no names or anything people wrote:
 
-- When someone adds 👍 or 👎 to a message the bot can see, it records their user ID and the IDs of the channel and message.
-  This includes messages that aren't suggestions. It doesn't record which of the two they picked.
+- When someone votes on a suggestion, it records their user ID, which way they voted, and the IDs of the suggestion,
+  channel and message. It doesn't record who reacts to other messages.
 - When a message the bot can see is deleted, it records the IDs of the channel and message.
 
 ## The public bot

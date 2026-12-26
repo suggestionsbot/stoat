@@ -69,11 +69,16 @@ def track(name: str, **ids: str) -> Generator[None]:
     Only pass IDs, never names or what people wrote.
     """
     started = time.perf_counter()
-    token = LOG_DETAILS.set({"handler": name, **ids})
+    details = {"handler": name, **ids}
+    token = LOG_DETAILS.set(details)
     # An error's message could hold what someone wrote, so spans don't get it
     with TRACER.start_as_current_span(
-        name, attributes=ids, record_exception=False, set_status_on_exception=False
-    ):
+        name,
+        attributes=ids,
+        record_exception=False,
+        set_status_on_exception=False,
+        end_on_exit=False,
+    ) as span:
         try:
             yield
 
@@ -82,16 +87,27 @@ def track(name: str, **ids: str) -> Generator[None]:
             raise
 
         finally:
-            DURATION.record(time.perf_counter() - started, {"handler": name})
+            if details:
+                # A span that never ends is never sent
+                span.end()
+                DURATION.record(time.perf_counter() - started, {"handler": name})
+
             LOG_DETAILS.reset(token)
 
 
 def add_ids(**ids: str) -> None:
-    """Add IDs that were only found partway through a command or event."""
+    """Add IDs, or which way a vote went, once a command or event knows them."""
     trace.get_current_span().set_attributes(ids)
     details = LOG_DETAILS.get()
     if details is not None:
         details.update(ids)
+
+
+def stop_tracking() -> None:
+    """Record nothing about this event, as it has nothing to do with the bot."""
+    details = LOG_DETAILS.get()
+    if details is not None:
+        details.clear()
 
 
 def record_failure(error: BaseException) -> None:

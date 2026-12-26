@@ -348,6 +348,9 @@ Grafana each is its own field.
 failure count. Spans say what type of error it was, but not its message, as that could hold what someone wrote. The full
 error is in the logs, which carry the same trace ID.
 
+A vote's span says who voted and which way. Reactions on messages that aren't suggestions are looked up, then left out of
+traces and metrics. If the lookup fails, the failure is recorded without the user's ID.
+
 ## Stack
 
 These are all approved. Ask before adding anything else, including for settings.

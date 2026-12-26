@@ -8,7 +8,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from bot.models import Suggestion, SuggestionState
 from bot.platform.errors import MissingError, PlatformError
 from bot.platform.messages import Platform
-from bot.telemetry import add_ids
+from bot.telemetry import add_ids, stop_tracking
 
 log = logging.getLogger(__name__)
 
@@ -35,10 +35,12 @@ class VoteService:
             suggestion = (await self.session.exec(query)).one_or_none()
 
         if suggestion is None:
+            stop_tracking()
             return
 
         suggestion_id, channel_id, state = suggestion
-        add_ids(suggestion_id=suggestion_id)
+        vote = "up" if emoji == UP else "down"
+        add_ids(user_id=user_id, suggestion_id=suggestion_id, vote=vote)
         unwanted = OPPOSITE[emoji] if state == SuggestionState.PENDING else emoji
         for each in (emoji, unwanted):
             earlier = self.removals.pop((message_id, user_id, each), None)
