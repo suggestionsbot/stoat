@@ -27,3 +27,16 @@ h3,
   border-radius: 0.4rem;
   padding: 0.2rem;
 }
+
+@media (max-width: 23rem) {
+  .site-title {
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 50rem) {
+  /* Long setting names would make a table scroll sideways, which a keyboard can't do */
+  td code {
+    overflow-wrap: anywhere;
+  }
+}
