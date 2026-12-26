@@ -183,6 +183,7 @@ async def test_votes_are_recorded_but_other_reactions_are_not(
     assert (first.attributes["vote"], second.attributes["vote"]) == ("up", "down")
     assert first.attributes["user_id"] == "FAN"
     assert first.attributes["suggestion_id"] == row.sID
+    assert first.attributes["server_id"] == SERVER
     assert durations == ["message_react", "message_react"]
 
     await change_rows(bot, state=SuggestionState.APPROVED)
