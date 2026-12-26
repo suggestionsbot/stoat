@@ -384,7 +384,8 @@ Git, but the final image doesn't.
   output. Pin the Node version in `docs/`, as Pages reads it from there.
 - **Website analytics:** Plausible, on the maintainer's own server. Only Cloudflare Pages builds of `main` include it, so
   previews and other people's builds aren't counted.
-- **Self-hosting:** a Compose file with the bot and Postgres. The container doesn't run as root.
+- **Self-hosting:** `compose.yaml` runs the released image and Postgres. `compose.dev.yaml` builds the bot from source and
+  opens the database to the tests. The container doesn't run as root.
 - **Repo settings, for the maintainer:** protect `main`, and turn on secret scanning, dependency update pull requests and
   private vulnerability reports.
 - **`SECURITY.md`:** copy v4's, change the branch to `main`, and say that self-hosters must update to get fixes.

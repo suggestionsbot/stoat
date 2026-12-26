@@ -48,11 +48,14 @@ cd stoat
 cp .env.example .env
 ```
 
-Fill in `STOAT_BOT_TOKEN` in `.env` and choose a `POSTGRES_PASSWORD`, then start the bot and its database:
+Fill in `STOAT_BOT_TOKEN` in `.env` and choose a `POSTGRES_PASSWORD`, then start the bot and its database. This
+downloads our [ready-made image](https://github.com/suggestionsbot/stoat/pkgs/container/stoat), so there is nothing to build:
 
 ```sh
-docker compose up -d --build
+docker compose up -d
 ```
+
+To run your own changes to the code, use `docker compose -f compose.dev.yaml up -d --build` instead.
 
 `.env.example` explains the other settings, including how to use your own Stoat instance. The bot sends no telemetry
 unless you turn it on.

@@ -42,7 +42,7 @@ uv run alembic revision --autogenerate -m "<what changed>"
 uv run alembic upgrade head
 ```
 
-- Tests need a real Postgres. The Compose file has one.
+- Tests need a real Postgres. Start one with `docker compose -f compose.dev.yaml up -d database`.
 - Keep `ruff check` and `ty check` clean. Don't reformat unrelated code in the same change.
 - Lines are 90 characters at most.
 - Generate migrations, then read them before committing. Don't write them from scratch.
