@@ -10,8 +10,10 @@ settings. The server's owner can always change the settings.
 
 ## 1. Add the bot
 
-[Add Suggestions to your server](https://stoat.chat/bot/01MANMN6VC6DYM40EMM0YB371A).
-If you host your own copy, use its invite link instead.
+[Invite Suggestions to your server](https://stoat.chat/bot/01MANMN6VC6DYM40EMM0YB371A). It's free.
+
+If you host your own copy, use its own invite link. In Stoat, go to **My Bots**, open your bot and choose
+**Copy Invite URL**.
 
 ## 2. Give the bot its permissions
 
@@ -56,8 +58,8 @@ s!config rejected #rejected
 
 Both can use the same channel. To stop moving them, use `off` instead of a channel, such as `s!config approved off`.
 
-The bot needs all of the permissions above there too, except Read Message History, React and Manage Messages. When it moves a suggestion, it posts a new card and
-deletes the original.
+In those channels, the bot needs the same permissions except React and Manage Messages. When it moves a suggestion, it
+posts a new card and deletes the original.
 
 ## Change the prefix
 

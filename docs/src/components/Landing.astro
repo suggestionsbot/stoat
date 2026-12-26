@@ -4,7 +4,7 @@ import BotCard from "./BotCard.astro";
 
 const steps = [
   {
-    command: "s!suggest Add a book club",
+    command: "s!suggest Book club",
     title: "Someone suggests",
     text: "The bot posts their idea as a card in the channel you picked.",
   },
@@ -47,12 +47,16 @@ const steps = [
         </div>
         <div class="example" style="--state: #00e640">
           <span># approved</span>
-          <BotCard title="Suggestion ID: k4t9-x2mw">
+          <BotCard title="Suggestion ID: m3rj-8wcd">
             <dl>
               <dt>Status</dt>
               <dd>Approved | Created 3 days ago | Resolved just now</dd>
               <dt>Results</dt>
               <dd>{"👍: 15\n👎: 3\nApproval: 83%"}</dd>
+              <dt>Resolution Note</dt>
+              <dd>Great idea, starting Friday</dd>
+              <dt>Suggestion</dt>
+              <dd>Add a channel for pet photos.</dd>
             </dl>
           </BotCard>
         </div>
@@ -66,6 +70,8 @@ const steps = [
           <span># suggestions</span>
           <BotCard title="Suggestion ID: p7wd-3hq8">
             <dl>
+              <dt>Status</dt>
+              <dd>Pending | Created 1 day ago</dd>
               <dt>Moderator</dt>
               <dd>Sam (<span class="mention">@Sam</span>)</dd>
               <dt>Moderator Note</dt>
@@ -85,6 +91,10 @@ const steps = [
           <span># staff</span>
           <BotCard title="Server Configuration">
             <dl>
+              <dd><b>Prefix:</b> <code>s!</code></dd>
+              <dd><b>Suggestions channel:</b> <span class="mention">#suggestions</span></dd>
+              <dd><b>Approved suggestions:</b> <span class="mention">#approved</span></dd>
+              <dd><b>Rejected suggestions:</b> Same message</dd>
               <dt>Permissions I'm missing in <span class="mention">#suggestions</span></dt>
               <dd><b>Manage Messages:</b> People can vote both ways, and I can't tidy up resolved suggestions</dd>
             </dl>
@@ -117,12 +127,21 @@ const steps = [
   </section>
 
   <section class="invite">
-    <h2>Add it to your server</h2>
+    <h2>Invite it to your server</h2>
     <LinkButton href="https://stoat.chat/bot/01MANMN6VC6DYM40EMM0YB371A">Invite the bot</LinkButton>
   </section>
 </div>
 
 <style>
+  /* Starlight leaves a gap here, which would show under the last section */
+  :global(:root) {
+    --sl-main-pad: 0;
+  }
+
+  :global(main > .content-panel:last-child) {
+    padding-bottom: 0;
+  }
+
   section {
     padding-block: clamp(2.5rem, 6vw, 4.5rem);
   }
@@ -141,7 +160,6 @@ const steps = [
 
   .steps {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
     gap: 2.5rem;
     margin: 2rem 0 0;
     padding: 0;
@@ -192,8 +210,8 @@ const steps = [
     grid-template-rows: auto 1fr;
     gap: 0.6rem;
     padding: 0.9rem;
-    color: #b5b0aa;
-    background: #1d1c1b;
+    color: #b0b2b8;
+    background: #1a1b1e;
     border-radius: 1rem;
     font-size: 0.9rem;
   }
@@ -224,11 +242,9 @@ const steps = [
     align-items: center;
     justify-content: space-between;
     gap: 1.5rem;
-    padding-bottom: 0;
     background: var(--band-end);
-    /* Reaches the bottom of the page too, over the space Starlight leaves there */
     box-shadow: 0 0 0 100vmax var(--band-end);
-    clip-path: inset(0 -100vmax -100vmax);
+    clip-path: inset(0 -100vmax);
   }
 
   .invite h2 {
@@ -245,6 +261,12 @@ const steps = [
 
   .invite :global(a:hover) {
     background: var(--button-hover);
+  }
+
+  @media (min-width: 45rem) {
+    .steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
 
   @media (min-width: 60rem) {

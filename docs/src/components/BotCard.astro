@@ -14,8 +14,8 @@ const { title } = Astro.props;
 <style>
   .card {
     padding: 0.9rem 1.1rem 1.1rem;
-    color: #e8e6e3;
-    background: #2a2827;
+    color: #e6e7ea;
+    background: #28292e;
     border-left: 0.3rem solid var(--state, #ffd663);
     border-radius: 0.5rem;
     font-size: 0.95rem;
@@ -31,8 +31,15 @@ const { title } = Astro.props;
     margin: 0;
   }
 
-  .card :global(dt) {
+  .card :global(dl) {
     margin-top: 0.7rem;
+  }
+
+  .card :global(dt:not(:first-child)) {
+    margin-top: 0.7rem;
+  }
+
+  .card :global(dt) {
     font-weight: 700;
   }
 
