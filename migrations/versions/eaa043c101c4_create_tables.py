@@ -1,8 +1,8 @@
 """create tables
 
-Revision ID: b035a79e88b8
+Revision ID: eaa043c101c4
 Revises:
-Create Date: 2026-12-26 15:36:45.556046
+Create Date: 2026-12-26 17:47:16.184616
 """
 
 from collections.abc import Sequence
@@ -10,7 +10,7 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "b035a79e88b8"
+revision: str = "eaa043c101c4"
 down_revision: str | Sequence[str] | None = None
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
@@ -68,6 +68,7 @@ def upgrade() -> None:
         sa.Column("note", sa.Text(), nullable=True),
         sa.Column("note_by_id", sa.Text(), nullable=True),
         sa.Column("note_by_name", sa.Text(), nullable=True),
+        sa.Column("note_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("claimed_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("reason", sa.Text(), nullable=True),
         sa.Column("resolved_by_id", sa.Text(), nullable=True),

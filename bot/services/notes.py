@@ -1,3 +1,4 @@
+from sqlalchemy import func
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from bot.errors import ExpectedError
@@ -54,7 +55,11 @@ class NoteService:
         is_changed = suggestion.note != note
         if is_changed:
             suggestion = await self.suggestions.save(
-                suggestion, note=note, note_by_id=staff_id, note_by_name=staff_name
+                suggestion,
+                note=note,
+                note_by_id=staff_id,
+                note_by_name=staff_name,
+                note_at=None if note is None else func.now(),
             )
 
         # Even if nothing changed, as the card may not have been updated last time

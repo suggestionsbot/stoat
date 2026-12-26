@@ -258,7 +258,7 @@ rejected channel, removed at.
 | ID | Primary key |
 | sID | Business ID, unique |
 | Server ID, author ID, author name | |
-| Note added by, note added by name | Replaced along with the note, and emptied when it is removed |
+| Note added by, note added by name, note added at | Replaced along with the note, and emptied when it is removed |
 | Text, note, reason | Emptied 30 days after a suggestion is deleted |
 | State | pending, approved, rejected or deleted |
 | Channel ID, message ID | The original card. Message ID is unique |

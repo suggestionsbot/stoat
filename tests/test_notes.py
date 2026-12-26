@@ -30,6 +30,7 @@ async def test_adding_a_note_updates_the_card_and_tells_the_author(
         "STAFF",
         "Sam",
     )
+    assert row.note_at is not None
     assert (row.state, row.claimed_at) == (SuggestionState.PENDING, None)
     card = platform.cards["CARD 1"]
     assert "**Status**\nPending" in card.text
@@ -56,17 +57,29 @@ async def test_a_note_can_be_removed(bot, staff, platform):
 
     row = await get_row(bot)
     assert (row.note, row.note_by_id, row.note_by_name) == (None, None, None)
+    assert row.note_at is None
     assert "Moderator" not in platform.cards["CARD 1"].text
     assert "A moderator has removed the note" in platform.dms[1][1].description
 
 
-async def test_the_same_note_keeps_its_writer(bot, staff, platform):
+async def test_the_same_note_keeps_its_writer_and_time(bot, staff, platform):
     await run(bot, staff, "s!note Soon", replies=["CARD 1"])
+    before = await get_row(bot)
 
     await run(bot, add_member(bot, "OTHER", ["BOTS"]), "s!note Soon", replies=["CARD 1"])
 
-    assert (await get_row(bot)).note_by_id == "STAFF"
+    row = await get_row(bot)
+    assert (row.note_by_id, row.note_at) == ("STAFF", before.note_at)
     assert len(platform.dms) == 1
+
+
+async def test_a_new_note_gets_a_new_time(bot, staff, platform):
+    await run(bot, staff, "s!note Soon", replies=["CARD 1"])
+    before = await get_row(bot)
+
+    await run(bot, staff, "s!note Later", replies=["CARD 1"])
+
+    assert (await get_row(bot)).note_at > before.note_at
 
 
 async def test_a_resolved_suggestion_keeps_its_result(bot, staff, platform):

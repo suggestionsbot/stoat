@@ -32,6 +32,7 @@ class Suggestion(Timestamps, table=True):
     note: str | None = Field(default=None, sa_type=Text)
     note_by_id: str | None = Field(default=None, sa_type=Text)
     note_by_name: str | None = Field(default=None, sa_type=Text)
+    note_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
 
     claimed_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
     reason: str | None = Field(default=None, sa_type=Text)
