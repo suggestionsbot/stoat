@@ -3,7 +3,7 @@
 This is the design for a suggestions bot for [Stoat](https://stoat.chat) (formerly Revolt). Read it with `AGENTS.md`,
 which covers how to work in this repo. If the two disagree, stop and ask the maintainer.
 
-Steps 1 to 6 of the [Build order](#build-order) are built.
+Steps 1 to 7 of the [Build order](#build-order) are built.
 
 ## Goals
 
@@ -273,8 +273,11 @@ rejected channel, removed at.
 
 - **Deleted suggestions:** wipe the text, note, reason and all names after 30 days. Keep the sID, IDs and state.
 - **Bot removed from a server:** set "removed at", then delete all of that server's data after 30 days. Clear it if the bot
-  comes back. On ready, compare the server list with the table to catch removals that happened while offline.
-- One daily task inside the bot does the 30 day clean up, in batches.
+  comes back. On ready, compare the server list with the table to catch changes that happened while offline.
+- Before deleting a server's data, ask Stoat whether the bot is still in it. The list sent on ready leaves out any server
+  that Stoat fails to read. Only "not found" means the bot has gone. For any other error, try again the next day.
+- One daily task inside the bot does the 30 day clean up, in batches. It first runs when the bot starts, so data can be
+  kept for up to a day longer.
 
 ## Architecture
 

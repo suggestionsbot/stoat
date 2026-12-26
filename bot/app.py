@@ -59,6 +59,7 @@ async def run_until_stopped(client: SuggestionsBot) -> None:
     listen_for_stop_signals(stop_requested)
 
     connection = asyncio.create_task(client.start())
+    clean_up = asyncio.create_task(client.clean_up_daily())
     stopping = asyncio.create_task(stop_requested.wait())
     try:
         await asyncio.wait({connection, stopping}, return_when=asyncio.FIRST_COMPLETED)
@@ -72,6 +73,8 @@ async def run_until_stopped(client: SuggestionsBot) -> None:
 
     finally:
         stopping.cancel()
+        clean_up.cancel()
+        await asyncio.wait({clean_up})
         await client.finish_running_commands(COMMAND_TIMEOUT)
         await close_client(client, connection)
 

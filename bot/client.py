@@ -18,6 +18,12 @@ from bot.connection import HeartbeatAdapter, ReconnectingShard
 from bot.database import create_session
 from bot.errors import ExpectedError
 from bot.events.deletions import handle_deleted_messages, handle_lost_channel
+from bot.events.servers import (
+    handle_joined_server,
+    handle_left_server,
+    handle_ready,
+    run_clean_up,
+)
 from bot.events.votes import handle_vote
 from bot.ids import generate_id
 from bot.platform.messages import REQUEST_ERRORS
@@ -30,6 +36,7 @@ log = logging.getLogger(__name__)
 
 HANDLER_CONTEXT: Final = global_context_registry.register("bot.contexts.handler")
 """Each command and event gets its own."""
+CLEAN_UP_INTERVAL: Final = 24 * 60 * 60
 DATABASE_ERRORS: Final = (SQLAlchemyError, asyncpg.PostgresError, OSError)
 
 
@@ -68,6 +75,34 @@ class SuggestionsBot(commands.Bot):
 
     async def on_ready(self, event: stoat.ReadyEvent, /) -> None:
         log.info("Connected to Stoat in %s servers", len(event.servers))
+        await self.handle_event(handle_ready, [server.id for server in event.servers])
+
+    async def on_server_create(self, event: stoat.ServerCreateEvent, /) -> None:
+        await self.handle_event(handle_joined_server, event.server.id)
+
+    async def on_server_delete(self, event: stoat.ServerDeleteEvent, /) -> None:
+        await self.handle_event(handle_left_server, event.server_id)
+
+    async def on_server_member_remove(
+        self, event: stoat.ServerMemberRemoveEvent, /
+    ) -> None:
+        if self.me is not None and event.user_id == self.me.id:
+            await self.handle_event(handle_left_server, event.server_id)
+
+    async def clean_up_daily(self) -> None:
+        while True:
+            try:
+                async with (
+                    self.manager.enter_context(Contexts.ROOT),
+                    self.manager.enter_context(HANDLER_CONTEXT),
+                ):
+                    await run_clean_up()
+
+            except Exception:
+                # Anything that got past here would stop it for good
+                log.exception("The daily clean up failed")
+
+            await asyncio.sleep(CLEAN_UP_INTERVAL)
 
     async def get_prefix(self, context: commands.Context, /) -> list[str]:
         _, server_id = context.message.get_server()
