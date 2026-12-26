@@ -1,9 +1,9 @@
 :root {
-  --brand: #e39a2d;
+  --brand: #ffd663;
   --brand-ink: #241300;
-  --sl-color-accent-low: #3d2605;
-  --sl-color-accent: #b87310;
-  --sl-color-accent-high: #ffc874;
+  --sl-color-accent-low: #3a2f0c;
+  --sl-color-accent: #9a7a1f;
+  --sl-color-accent-high: #ffd663;
   --panel: #232428;
   /* The top and bottom of the landing page */
   --band: var(--sl-color-black);
@@ -11,7 +11,7 @@
   --band-ink: #fff;
   --button: var(--brand);
   --button-ink: var(--brand-ink);
-  --button-hover: #f0ad49;
+  --button-hover: #ffe08a;
 }
 
 :root[data-theme="light"] {
@@ -19,7 +19,7 @@
   --sl-color-accent: #8a5200;
   --sl-color-accent-high: #4f2f00;
   --panel: #f3f1ee;
-  --band: #ffd663;
+  --band: var(--brand);
   --band-end: var(--band);
   --band-ink: var(--brand-ink);
   --button: var(--brand-ink);
