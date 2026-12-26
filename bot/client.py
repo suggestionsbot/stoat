@@ -236,13 +236,13 @@ class SuggestionsBot(commands.Bot):
                     await handler(about)
 
             except DATABASE_ERRORS as error:
-                record_failure(name, error)
+                record_failure(error)
                 log.warning("%s failed: %s", name, error)
 
     def dispatch(self, event: stoat.BaseEvent, /) -> asyncio.Task[None]:
         if isinstance(event, commands.CommandErrorEvent) and not is_expected(event.error):
             # The command is only being tracked until its error is handled elsewhere
-            record_failure(str(event.context.command), get_cause(event.error))
+            record_failure(get_cause(event.error))
 
         task = super().dispatch(event)
         if isinstance(

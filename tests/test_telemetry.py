@@ -15,6 +15,7 @@ from opentelemetry.trace import StatusCode
 
 from bot import telemetry
 from bot.logs import LOG_DETAILS, configure_logging
+from bot.services.config import ConfigService
 from bot.services.resolving import ResolveService
 from bot.services.suggestions import SuggestionService
 from bot.services.votes import UP, VoteService
@@ -132,6 +133,21 @@ async def test_commands_become_spans_without_what_people_wrote(
     assert failed.status.description == "ValueError"
     assert "Secret" not in failed.to_json()
     assert "Sam" not in worked.to_json()
+
+
+async def test_failures_and_durations_use_the_same_name(bot, manager, monkeypatch):
+    names = []
+    metric = SimpleNamespace(
+        add=lambda amount, labels: names.append(labels["handler"]),
+        record=lambda seconds, labels: names.append(labels["handler"]),
+    )
+    monkeypatch.setattr(telemetry, "FAILURES", metric)
+    monkeypatch.setattr(telemetry, "DURATION", metric)
+    monkeypatch.setattr(ConfigService, "save", AsyncMock(side_effect=ValueError))
+
+    await run(bot, manager, "s!config prefix ?")
+
+    assert names == ["config", "config"]
 
 
 async def test_a_failed_event_is_marked(bot, platform, spans, monkeypatch):

@@ -70,7 +70,7 @@ def track(name: str, **ids: str) -> Generator[None]:
             yield
 
         except Exception as error:
-            record_failure(name, error)
+            record_failure(error)
             raise
 
         finally:
@@ -86,7 +86,8 @@ def add_ids(**ids: str) -> None:
         details.update(ids)
 
 
-def record_failure(name: str, error: BaseException) -> None:
+def record_failure(error: BaseException) -> None:
     """Mark the command or event being tracked as failed."""
     trace.get_current_span().set_status(trace.StatusCode.ERROR, type(error).__name__)
-    FAILURES.add(1, {"handler": name})
+    details = LOG_DETAILS.get() or {}
+    FAILURES.add(1, {"handler": details.get("handler", "")})
