@@ -16,7 +16,8 @@ For each server, the bot stores the prefix and channels you've set. For each sug
 - the IDs of the server, channel and message
 - when each of these happened
 
-It doesn't store who voted. Votes are only reactions on the message in Stoat.
+The database doesn't hold who voted, as votes are only reactions on the message in Stoat. Telemetry does record who
+reacted, if the host has [turned it on](#logs-and-telemetry).
 
 ## When it deletes data
 
@@ -31,14 +32,22 @@ Approved and rejected suggestions stay until the bot is removed from the server,
 
 Cards already posted in Stoat stay there after the bot is removed. Delete those messages yourself if you want them gone.
 
-## Logs
+## Logs and telemetry
 
 The bot also logs what it does, including IDs. Debug logs hold the names of people who run commands. Whoever hosts the bot
 decides how long to keep them, and can send them to a monitoring service, debug logs included.
 
+Whoever hosts the bot can also turn on telemetry, which sends a record of each command and event to that service. It holds
+IDs, but no names or anything people wrote:
+
+- When someone adds 👍 or 👎 to a message the bot can see, it records their user ID and the IDs of the channel and message.
+  This includes messages that aren't suggestions. It doesn't record which of the two they picked.
+- When a message the bot can see is deleted, it records the IDs of the channel and message.
+
 ## The public bot
 
-The maintainer of this project runs the public bot, the one our invite links add. Its telemetry is on, so its logs go to
-Grafana Cloud. They include the debug logs, with the names of people who run commands. Logs are kept for 14 days.
+The maintainer of this project runs the public bot, the one our invite links add. Its telemetry is on, so its logs and the
+records described above go to Grafana Cloud. The logs include debug logs, with the names of people who run commands. Logs
+are kept for 14 days.
 
 To ask about your data or have it deleted, [contact us on Discord](https://suggestions.gg/contact).
