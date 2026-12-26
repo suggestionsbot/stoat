@@ -1,7 +1,7 @@
 import asyncio
 import logging
-from collections import defaultdict
 from typing import Any, Final
+from weakref import WeakValueDictionary
 
 import aiohttp
 import stoat
@@ -42,12 +42,14 @@ class QueueingHTTPClient(stoat.HTTPClient):
     def __init__(self, token: str, **options: Any) -> None:  # noqa: ANN401
         limiter = DefaultRateLimiter(no_concurrent_block=True)
         super().__init__(token, rate_limiter=limiter, **options)
-        self.locks: defaultdict[tuple[Route, str], asyncio.Lock] = defaultdict(
-            asyncio.Lock
+        # Forgets each lock once no request is using it
+        self.locks: WeakValueDictionary[tuple[Route, str], asyncio.Lock] = (
+            WeakValueDictionary()
         )
 
     async def raw_request(self, route: CompiledRoute, **options: Any) -> HTTPResponse:  # noqa: ANN401
-        async with self.locks[route.route, route.build_ratelimit_key()]:
+        key = (route.route, route.build_ratelimit_key())
+        async with self.locks.setdefault(key, asyncio.Lock()):
             return await super().raw_request(route, **options)
 
 

@@ -179,6 +179,8 @@ async def test_a_request_that_times_out_does_not_block_the_next_one():
         with pytest.raises(stoat.NotFound):
             await asyncio.wait_for(http.delete_message("CHANNEL", "SECOND"), timeout=5)
 
+        assert len(http.locks) == 0
+
 
 async def test_requests_waiting_for_a_rate_limit_all_get_through():
     clock = asyncio.get_running_loop()
