@@ -30,6 +30,7 @@ from bot.platform.messages import REQUEST_ERRORS
 from bot.services.config import ConfigService
 from bot.services.votes import VOTE_EMOJI
 from bot.settings import Settings
+from bot.telemetry import record_failure, track
 from bot.text import errors as error_text
 
 log = logging.getLogger(__name__)
@@ -75,28 +76,33 @@ class SuggestionsBot(commands.Bot):
 
     async def on_ready(self, event: stoat.ReadyEvent, /) -> None:
         log.info("Connected to Stoat in %s servers", len(event.servers))
-        await self.handle_event(handle_ready, [server.id for server in event.servers])
+        await self.handle_event(
+            "ready", handle_ready, [server.id for server in event.servers]
+        )
 
     async def on_server_create(self, event: stoat.ServerCreateEvent, /) -> None:
-        await self.handle_event(handle_joined_server, event.server.id)
+        await self.handle_event("server_create", handle_joined_server, event.server.id)
 
     async def on_server_delete(self, event: stoat.ServerDeleteEvent, /) -> None:
-        await self.handle_event(handle_left_server, event.server_id)
+        await self.handle_event("server_delete", handle_left_server, event.server_id)
 
     async def on_server_member_remove(
         self, event: stoat.ServerMemberRemoveEvent, /
     ) -> None:
         if self.me is not None and event.user_id == self.me.id:
-            await self.handle_event(handle_left_server, event.server_id)
+            await self.handle_event(
+                "server_member_remove", handle_left_server, event.server_id
+            )
 
     async def clean_up_daily(self) -> None:
         while True:
             try:
-                async with (
-                    self.manager.enter_context(Contexts.ROOT),
-                    self.manager.enter_context(HANDLER_CONTEXT),
-                ):
-                    await run_clean_up()
+                with track("clean_up"):
+                    async with (
+                        self.manager.enter_context(Contexts.ROOT),
+                        self.manager.enter_context(HANDLER_CONTEXT),
+                    ):
+                        await run_clean_up()
 
             except Exception:
                 # Anything that got past here would stop it for good
@@ -129,17 +135,20 @@ class SuggestionsBot(commands.Bot):
             return
 
         self.track_command_task(asyncio.current_task())
-        try:
-            async with (
-                self.manager.enter_context(Contexts.ROOT),
-                self.manager.enter_context(HANDLER_CONTEXT),
-            ):
-                await super().invoke(context)
+        _, server_id = context.message.get_server()
+        ids = {"user.id": context.author.id, "server.id": server_id}
+        with track(context.command.qualified_name, **ids):
+            try:
+                async with (
+                    self.manager.enter_context(Contexts.ROOT),
+                    self.manager.enter_context(HANDLER_CONTEXT),
+                ):
+                    await super().invoke(context)
 
-        except Exception as error:  # noqa: BLE001
-            # stoat.py only reports errors from the command itself, not from its checks
-            wrapped = commands.CommandInvokeError(original=error)
-            await context.command.dispatch_error(context, wrapped)
+            except Exception as error:  # noqa: BLE001
+                # stoat.py only reports errors from the command itself, not its checks
+                wrapped = commands.CommandInvokeError(original=error)
+                await context.command.dispatch_error(context, wrapped)
 
     async def on_message_react(self, event: stoat.MessageReactEvent, /) -> None:
         if event.emoji not in VOTE_EMOJI:
@@ -148,37 +157,47 @@ class SuggestionsBot(commands.Bot):
         if self.me is not None and event.user_id == self.me.id:
             return
 
-        await self.handle_event(handle_vote, event)
+        await self.handle_event("message_react", handle_vote, event)
 
     async def on_message_delete(self, event: stoat.MessageDeleteEvent, /) -> None:
-        await self.handle_event(handle_deleted_messages, [event.message_id])
+        await self.handle_event(
+            "message_delete", handle_deleted_messages, [event.message_id]
+        )
 
     async def on_message_delete_bulk(
         self, event: stoat.MessageDeleteBulkEvent, /
     ) -> None:
-        await self.handle_event(handle_deleted_messages, event.message_ids)
+        await self.handle_event(
+            "message_delete_bulk", handle_deleted_messages, event.message_ids
+        )
 
     async def on_channel_delete(self, event: stoat.ChannelDeleteEvent, /) -> None:
-        await self.handle_event(handle_lost_channel, event)
+        await self.handle_event("channel_delete", handle_lost_channel, event)
 
     async def handle_event[T](
-        self, handler: Callable[[T], Awaitable[None]], about: T
+        self, name: str, handler: Callable[[T], Awaitable[None]], about: T
     ) -> None:
         if self.is_stopping:
             return
 
         self.track_command_task(asyncio.current_task())
-        try:
-            async with (
-                self.manager.enter_context(Contexts.ROOT),
-                self.manager.enter_context(HANDLER_CONTEXT),
-            ):
-                await handler(about)
+        with track(name):
+            try:
+                async with (
+                    self.manager.enter_context(Contexts.ROOT),
+                    self.manager.enter_context(HANDLER_CONTEXT),
+                ):
+                    await handler(about)
 
-        except DATABASE_ERRORS as error:
-            log.warning("%r failed: %s", handler, error)
+            except DATABASE_ERRORS as error:
+                record_failure(name, error)
+                log.warning("%s failed: %s", name, error)
 
     def dispatch(self, event: stoat.BaseEvent, /) -> asyncio.Task[None]:
+        if isinstance(event, commands.CommandErrorEvent) and not is_expected(event.error):
+            # The command is only being tracked until its error is handled elsewhere
+            record_failure(str(event.context.command), get_cause(event.error))
+
         task = super().dispatch(event)
         if isinstance(
             event, commands.CommandCompletionEvent | commands.CommandErrorEvent
@@ -226,8 +245,16 @@ def log_command(context: commands.Context) -> bool:
     return True
 
 
+def get_cause(error: commands.CommandError) -> Exception:
+    return error.original if isinstance(error, commands.CommandInvokeError) else error
+
+
+def is_expected(error: commands.CommandError) -> bool:
+    return isinstance(get_cause(error), ExpectedError | commands.UserInputError)
+
+
 async def reply_to_error(context: commands.Context, error: commands.CommandError) -> None:
-    cause = error.original if isinstance(error, commands.CommandInvokeError) else error
+    cause = get_cause(error)
     if isinstance(cause, ExpectedError):
         title, description = error_text.EXPECTED_TITLE, cause.message
 

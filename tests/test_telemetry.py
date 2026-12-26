@@ -1,0 +1,148 @@
+import gzip
+import os
+import subprocess
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+import pytest
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+from opentelemetry.trace import StatusCode
+
+from bot import telemetry
+from bot.services.suggestions import SuggestionService
+from bot.services.votes import UP, VoteService
+from tests.servers import SERVER, run
+
+PROGRAM = """
+import logging
+from bot.logs import configure_logging
+from bot.telemetry import configure_telemetry, track
+
+configure_logging("ERROR")
+configure_telemetry()
+with track("suggest"):
+    logging.getLogger("bot.commands").debug("from the bot")
+    logging.getLogger("library").debug("from a library")
+    logging.getLogger("library").info("library news")
+"""
+
+
+@pytest.fixture
+def spans(monkeypatch):
+    exporter = InMemorySpanExporter()
+    provider = TracerProvider()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    monkeypatch.setattr(telemetry, "TRACER", provider.get_tracer("test"))
+    return exporter
+
+
+@pytest.fixture
+def collector():
+    """An OpenTelemetry service that keeps what it is sent."""
+    received = {}
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = self.rfile.read(int(self.headers["Content-Length"]))
+            if self.headers.get("Content-Encoding") == "gzip":
+                body = gzip.decompress(body)
+
+            received[self.path] = received.get(self.path, b"") + body
+            self.send_response(200)
+            self.end_headers()
+
+        def log_message(self, format, *args):  # noqa: A002
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield SimpleNamespace(url=f"http://127.0.0.1:{server.server_port}", received=received)
+    server.shutdown()
+    server.server_close()
+
+
+def run_program(url):
+    environ = os.environ | {
+        "OTEL_EXPORTER_OTLP_ENDPOINT": url,
+        "OTEL_EXPORTER_OTLP_TIMEOUT": "1",
+    }
+    return subprocess.run(  # noqa: S603
+        [sys.executable, "-c", PROGRAM],
+        env=environ,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+
+
+def test_everything_is_sent_before_the_bot_exits(collector):
+    result = run_program(collector.url)
+
+    assert (result.returncode, result.stdout) == (0, "")
+    logs = collector.received["/v1/logs"]
+    assert b"from the bot" in logs
+    assert b"library news" in logs
+    assert b"from a library" not in logs
+    assert b"suggestions-stoat" in logs
+    assert b"suggest" in collector.received["/v1/traces"]
+    assert b"bot.handler.duration" in collector.received["/v1/metrics"]
+
+
+def test_an_outage_does_not_stop_the_bot():
+    assert run_program("http://127.0.0.1:1").returncode == 0
+
+
+async def test_commands_become_spans_without_what_people_wrote(
+    bot, member, platform, spans, monkeypatch
+):
+    await run(bot, member, "s!suggest Secret frogs")
+    await run(bot, member, "s!suggest Secret frogs")
+
+    async def fail(*args, **kwargs):
+        msg = "Secret frogs"
+        raise ValueError(msg)
+
+    monkeypatch.setattr(SuggestionService, "submit", fail)
+    await run(bot, member, "s!suggest Secret frogs")
+
+    worked, refused, failed = spans.get_finished_spans()
+    assert {span.name for span in (worked, refused, failed)} == {"suggest"}
+    assert worked.attributes == {"user.id": "MEMBER", "server.id": SERVER}
+    # Being told to wait isn't a failure
+    assert worked.status.status_code == refused.status.status_code == StatusCode.UNSET
+    assert failed.status.status_code == StatusCode.ERROR
+    assert failed.status.description == "ValueError"
+    assert "Secret" not in failed.to_json()
+    assert "Sam" not in worked.to_json()
+
+
+async def test_a_failed_event_is_marked(bot, platform, spans, monkeypatch):
+    monkeypatch.setattr(VoteService, "handle_vote", AsyncMock(side_effect=OSError))
+    event = SimpleNamespace(message_id="CARD", user_id="A", emoji=UP)
+
+    await bot.on_message_react(event)
+
+    (span,) = spans.get_finished_spans()
+    assert span.name == "message_react"
+    assert span.status.description == "OSError"
+
+
+async def test_an_unexpected_event_error_is_marked_without_its_message(
+    bot, platform, spans, monkeypatch
+):
+    error = AsyncMock(side_effect=ValueError("Secret frogs"))
+    monkeypatch.setattr(VoteService, "handle_vote", error)
+    event = SimpleNamespace(message_id="CARD", user_id="A", emoji=UP)
+
+    with pytest.raises(ValueError, match="Secret"):
+        await bot.on_message_react(event)
+
+    (span,) = spans.get_finished_spans()
+    assert span.status.description == "ValueError"
+    assert "Secret" not in span.to_json()

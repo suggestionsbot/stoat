@@ -4,6 +4,11 @@ import pytest
 
 from bot import app
 from bot.app import ConnectionEnded, run_until_stopped
+from bot.settings import load_settings
+
+SETTINGS = load_settings(
+    {"STOAT_BOT_TOKEN": "token", "DATABASE_URL": "postgresql://localhost/unused"}
+)
 
 
 class FakeClient:
@@ -63,3 +68,18 @@ def test_invalid_settings_stop_the_bot_with_a_clear_message(monkeypatch):
 
     with pytest.raises(SystemExit, match="STOAT_BOT_TOKEN is not set"):
         app.main()
+
+
+def test_an_error_that_stops_the_bot_is_logged(monkeypatch, caplog):
+    async def fail(settings):
+        raise ConnectionEnded
+
+    monkeypatch.setattr(app, "load_settings", lambda environ: SETTINGS)
+    monkeypatch.setattr(app, "configure_logging", lambda level: None)
+    monkeypatch.setattr(app, "run_bot", fail)
+
+    with pytest.raises(SystemExit) as stopped:
+        app.main()
+
+    assert stopped.value.code == 1
+    assert "ConnectionEnded" in caplog.text

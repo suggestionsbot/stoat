@@ -14,6 +14,7 @@ from bot.container import create_manager
 from bot.database import run_migrations
 from bot.logs import configure_logging
 from bot.settings import InvalidSettings, Settings, load_settings
+from bot.telemetry import configure_telemetry
 
 log = logging.getLogger(__name__)
 
@@ -33,6 +34,9 @@ def main() -> None:
         sys.exit(f"Invalid settings: {error}")
 
     configure_logging(settings.log_level)
+    if settings.is_telemetry_on:
+        configure_telemetry()
+
     try:
         asyncio.run(run_bot(settings))
 
@@ -41,6 +45,11 @@ def main() -> None:
 
     except KeyboardInterrupt:
         log.info("Stopped")
+
+    except Exception:
+        # Python would only print it, so telemetry would never say why the bot stopped
+        log.critical("Stopped by an error", exc_info=True)
+        sys.exit(1)
 
 
 async def run_bot(settings: Settings) -> None:

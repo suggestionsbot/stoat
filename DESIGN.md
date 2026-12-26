@@ -330,13 +330,17 @@ All are environment variables.
 | `LOG_LEVEL` | No | `INFO`. Only affects stdout |
 | `OTEL_ENABLED` | No | `false` |
 
-With telemetry on, use OpenTelemetry's own standard variables for the rest.
+With telemetry on, use OpenTelemetry's own standard variables for the rest, such as `OTEL_EXPORTER_OTLP_ENDPOINT`.
 
 `.env.example` lists every setting with its default and a short comment. Update it whenever a setting changes, and never
 put a real secret in it.
 
 **Log levels:** with telemetry on, the bot's own logs (`bot.*`) always go to Grafana from debug up, whatever `LOG_LEVEL`
 is. Libraries only log from info up, to both places, as their debug logs are noisy and could include message content.
+
+**Traces and metrics:** each command, event and clean up run gets one span, one duration and, if it fails unexpectedly, a
+failure count. Spans say what type of error it was, but not its message, as that could hold what someone wrote. The full
+error is in the logs, which carry the same trace ID.
 
 ## Stack
 
@@ -361,7 +365,9 @@ Git, but the final image doesn't.
 - **Licence:** AGPL-3.0, like v4. `help` links to the source code.
 - **CI on pull requests:** Ruff, ty, tests against a real Postgres, a vulnerability scan and a Docker build. Changes to
   `docs/` alone only build the docs.
-- **Release:** a tag on `main` builds, signs and publishes an x86 image to GitHub's registry. Docs publish from `main`.
+- **Release:** a tag on `main`, such as `v1.0.0`, builds, signs and publishes an x86 image to GitHub's registry. It is
+  signed with GitHub's attestations, so there is no key to look after. To check an image, run
+  `gh attestation verify oci://ghcr.io/suggestionsbot/stoat:latest --repo suggestionsbot/stoat`.
 - **Docs hosting:** the site must also deploy from Cloudflare Pages without changes. Keep it fully static, with no server
   code or Cloudflare adapter, so Pages only needs `docs` as the root directory, the build command and `dist` as the
   output. Pin the Node version in `docs/`, as Pages reads it from there.

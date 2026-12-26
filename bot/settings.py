@@ -21,6 +21,7 @@ class Settings:
     app_url: str
     default_prefix: str
     log_level: str
+    is_telemetry_on: bool
 
 
 def read_setting(environ: Mapping[str, str], name: str) -> str | None:
@@ -91,6 +92,11 @@ def load_settings(environ: Mapping[str, str]) -> Settings:
         msg = f"LOG_LEVEL must be one of {', '.join(LOG_LEVELS)}"
         raise InvalidSettings(msg)
 
+    otel_enabled = (read_setting(environ, "OTEL_ENABLED") or "false").lower()
+    if otel_enabled not in {"true", "false"}:
+        msg = "OTEL_ENABLED must be true or false"
+        raise InvalidSettings(msg)
+
     api_url, websocket_url = read_stoat_addresses(environ)
     app_url = read_setting(environ, "STOAT_APP_URL") or "https://stoat.chat"
     if not app_url.startswith(("https://", "http://")):
@@ -105,4 +111,5 @@ def load_settings(environ: Mapping[str, str]) -> Settings:
         app_url=app_url.rstrip("/"),
         default_prefix=default_prefix,
         log_level=log_level,
+        is_telemetry_on=otel_enabled == "true",
     )
