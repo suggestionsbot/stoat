@@ -390,7 +390,7 @@ Git, but the final image doesn't.
   private vulnerability reports.
 - **`SECURITY.md`:** copy v4's, change the branch to `main`, and say that self-hosters must update to get fixes.
 - **Support:** GitHub Issues for bugs and Discussions for questions. The maintainer isn't on Stoat often.
-- **AI notice** for the README, docs and `help`: "This bot is an experiment in AI-assisted development. AI writes much of
+- **AI notice** for the README and docs: "This bot is an experiment in AI-assisted development. AI writes much of
   the code, and a human supervises it. Suggestions for Discord is a separate project."
 
 The bot needs these permissions: view channel, read message history, send messages, send embeds, react, manage messages,
