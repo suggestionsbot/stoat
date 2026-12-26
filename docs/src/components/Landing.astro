@@ -1,5 +1,6 @@
 ---
-import { Code, LinkButton } from "@astrojs/starlight/components";
+import { LinkButton } from "@astrojs/starlight/components";
+import BotCard from "./BotCard.astro";
 
 const steps = [
   {
@@ -18,21 +19,6 @@ const steps = [
     text: "Reply to the card with a decision. It shows the final count and the reason, and the author gets a DM.",
   },
 ];
-
-const features = [
-  ["A home for each result", "Move approved and rejected suggestions to their own channels, or leave them where they are."],
-  ["Notes from staff", "Tell people an idea is planned, or ask for more detail, without closing the vote."],
-  ["No copying IDs", "Staff can reply to a card instead of typing its ID."],
-  ["Setup that checks itself", "One command shows your settings, any permission the bot is missing and what won't work without it."],
-  ["Uses the roles you have", "Manage Messages makes someone staff. Manage Server lets them change the settings."],
-  ["Doesn't keep data forever", "Remove the bot and it deletes your server's data after 30 days."],
-];
-
-const install = `git clone https://github.com/suggestionsbot/stoat.git
-cd stoat
-cp .env.example .env
-# Add your bot token and a database password to .env, then:
-docker compose up -d --build`;
 ---
 
 <div class="landing not-content">
@@ -53,41 +39,81 @@ docker compose up -d --build`;
 
   <section class="field">
     <h2>What you get</h2>
-    <dl class="features">
-      {
-        features.map(([title, text]) => (
-          <div>
-            <dt>{title}</dt>
-            <dd>{text}</dd>
-          </div>
-        ))
-      }
-    </dl>
+    <ul class="features">
+      <li>
+        <div>
+          <h3>A home for each result</h3>
+          <p>Move approved and rejected suggestions to their own channels, or leave them where they are.</p>
+        </div>
+        <div class="example" style="--state: #00e640">
+          <span># approved</span>
+          <BotCard title="Suggestion ID: k4t9-x2mw">
+            <dl>
+              <dt>Status</dt>
+              <dd>Approved | Created 3 days ago | Resolved just now</dd>
+              <dt>Results</dt>
+              <dd>{"👍: 15\n👎: 3\nApproval: 83%"}</dd>
+            </dl>
+          </BotCard>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h3>Notes from staff</h3>
+          <p>Tell people an idea is planned, or ask for more detail, without closing the vote.</p>
+        </div>
+        <div class="example">
+          <span># suggestions</span>
+          <BotCard title="Suggestion ID: p7wd-3hq8">
+            <dl>
+              <dt>Moderator</dt>
+              <dd>Sam (<span class="mention">@Sam</span>)</dd>
+              <dt>Moderator Note</dt>
+              <dd>Planned for January</dd>
+              <dt>Suggestion</dt>
+              <dd>Host a monthly quiz night.</dd>
+            </dl>
+          </BotCard>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h3>Setup that checks itself</h3>
+          <p>One command shows your settings, any permission the bot is missing and what won't work without it.</p>
+        </div>
+        <div class="example">
+          <span># staff</span>
+          <BotCard title="Server Configuration">
+            <dl>
+              <dt>Permissions I'm missing in <span class="mention">#suggestions</span></dt>
+              <dd><b>Manage Messages:</b> People can vote both ways, and I can't tidy up resolved suggestions</dd>
+            </dl>
+          </BotCard>
+        </div>
+      </li>
+    </ul>
   </section>
 
-  <section class="host">
+  <section class="about">
     <div>
       <h2>Run your own copy</h2>
+      <p>The bot is open source, and can connect to stoat.chat or your own Stoat instance.</p>
       <p>
-        The bot is open source under the AGPL-3.0. Docker Compose starts it with its database, on stoat.chat or on your
-        own Stoat instance. It sends no telemetry unless you turn it on.
+        <a href="/hosting/install/">Read the hosting guide</a>
+        <a href="https://github.com/suggestionsbot/stoat">Read the source</a>
       </p>
-      <LinkButton href="/hosting/install/" variant="secondary">Read the hosting guide</LinkButton>
     </div>
-    <Code code={install} lang="sh" />
-  </section>
-
-  <section class="notice">
-    <h2>Built with AI, and open about it</h2>
-    <p>
-      This bot is an experiment in AI-assisted development. AI writes much of the code, and a human supervises it.
-      Suggestions for Discord is a separate project.
-    </p>
-    <p>
-      <a href="https://github.com/suggestionsbot/stoat">Read the source</a>
-      <a href="/data/">See what it stores</a>
-      <a href="/support/">Get help</a>
-    </p>
+    <div>
+      <h2>Built with AI, and open about it</h2>
+      <p>
+        This bot is an experiment in AI-assisted development. AI writes much of the code, and a human supervises it.
+        Suggestions for Discord is a separate project.
+      </p>
+      <p>
+        <a href="/data/">See what it stores</a>
+        <a href="/support/">Get help</a>
+      </p>
+    </div>
   </section>
 
   <section class="invite">
@@ -108,8 +134,7 @@ docker compose up -d --build`;
     line-height: 1.1;
   }
 
-  p,
-  dd {
+  p {
     margin: 0;
     line-height: 1.6;
   }
@@ -147,39 +172,46 @@ docker compose up -d --build`;
 
   .features {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-    gap: 2rem 3rem;
+    gap: 2.5rem;
     margin: 2rem 0 0;
+    padding: 0;
+    list-style: none;
   }
 
-  dt {
-    margin-bottom: 0.25rem;
-    color: var(--sl-color-white);
-    font-size: 1.1rem;
-    font-weight: 700;
-  }
-
-  .host {
+  .features li {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2rem;
-    align-items: center;
+    gap: 1.25rem;
   }
 
-  .host p {
-    margin-block: 1rem 1.5rem;
+  .features h3 {
+    margin-top: 0;
   }
 
-  .notice {
-    border-top: 1px solid var(--sl-color-gray-5);
+  .example {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: 0.6rem;
+    padding: 0.9rem;
+    color: #b5b0aa;
+    background: #1d1c1b;
+    border-radius: 1rem;
+    font-size: 0.9rem;
   }
 
-  .notice p {
+  .about {
+    display: grid;
+    gap: 3rem;
+  }
+
+  .about h2 {
+    font-size: clamp(1.5rem, 3vw, 1.9rem);
+  }
+
+  .about p {
     margin-top: 1rem;
-    max-width: 44rem;
   }
 
-  .notice a {
+  .about a {
     display: inline-block;
     margin-right: 1.5rem;
     padding-block: 0.4rem;
@@ -192,9 +224,11 @@ docker compose up -d --build`;
     align-items: center;
     justify-content: space-between;
     gap: 1.5rem;
+    padding-bottom: 0;
     background: var(--brand);
+    /* Reaches the bottom of the page too, over the space Starlight leaves there */
     box-shadow: 0 0 0 100vmax var(--brand);
-    clip-path: inset(0 -100vmax);
+    clip-path: inset(0 -100vmax -100vmax);
   }
 
   .invite h2 {
@@ -214,8 +248,17 @@ docker compose up -d --build`;
   }
 
   @media (min-width: 60rem) {
-    .host {
-      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    .features {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .features li {
+      grid-row: span 2;
+      grid-template-rows: subgrid;
+    }
+
+    .about {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 4rem;
     }
   }

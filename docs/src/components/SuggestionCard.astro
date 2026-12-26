@@ -1,6 +1,7 @@
 ---
 import { Image } from "astro:assets";
 import logo from "../assets/logo.png";
+import BotCard from "./BotCard.astro";
 ---
 
 <section class="demo not-content" aria-label="An example suggestion you can try" data-state="pending">
@@ -8,8 +9,7 @@ import logo from "../assets/logo.png";
     <div class="avatar"><Image src={logo} alt="" width={40} height={40} /></div>
     <div class="body">
       <div class="name">Suggestions <span>Bot</span></div>
-      <div class="card">
-        <strong class="title">Suggestion ID: k4t9-x2mw</strong>
+      <BotCard title="Suggestion ID: k4t9-x2mw">
         <dl>
           <dt>Submitter</dt>
           <dd>Robin (<span class="mention">@Robin</span>)</dd>
@@ -24,7 +24,7 @@ import logo from "../assets/logo.png";
           <dt>Suggestion</dt>
           <dd>Add a book club channel, so people can share what they're reading.</dd>
         </dl>
-      </div>
+      </BotCard>
       <div class="votes">
         <button type="button" data-vote="up" aria-pressed="false" aria-label="Vote for">
           👍 <span>14</span>
@@ -160,35 +160,6 @@ import logo from "../assets/logo.png";
     background: #4a4440;
     border-radius: 0.3rem;
     font-size: 0.75rem;
-  }
-
-  .card {
-    padding: 0.9rem 1.1rem 1.1rem;
-    background: #2a2827;
-    border-left: 0.3rem solid var(--state);
-    border-radius: 0.5rem;
-  }
-
-  .title {
-    font-size: 1.05rem;
-  }
-
-  dl,
-  dd {
-    margin: 0;
-  }
-
-  dt {
-    margin-top: 0.7rem;
-    font-weight: 700;
-  }
-
-  dd {
-    white-space: pre-line;
-  }
-
-  .mention {
-    color: #ffc874;
   }
 
   button {
