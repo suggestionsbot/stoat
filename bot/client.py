@@ -31,7 +31,7 @@ from bot.platform.messages import REQUEST_ERRORS
 from bot.services.config import ConfigService
 from bot.services.votes import VOTE_EMOJI
 from bot.settings import Settings
-from bot.telemetry import record_failure, track
+from bot.telemetry import record_failure, rename, track
 from bot.text import errors as error_text
 
 log = logging.getLogger(__name__)
@@ -290,6 +290,9 @@ class SuggestionsBot(commands.Bot):
 
 
 def log_command(context: commands.Context) -> bool:
+    if context.command is not None:
+        rename(context.command.qualified_name)
+
     author = context.author
     _, server_id = context.message.get_server()
     log.debug(
@@ -315,6 +318,7 @@ async def reply_to_error(context: commands.Context, error: commands.CommandError
     is_kept = False
     if isinstance(cause, ExpectedError):
         title, description = error_text.EXPECTED_TITLE, cause.message
+        log.debug("Refused %s: %s", context.command, cause.message)
 
     elif isinstance(cause, commands.UserInputError) and context.command is not None:
         command = context.command
@@ -322,6 +326,8 @@ async def reply_to_error(context: commands.Context, error: commands.CommandError
         description = error_text.describe_usage(
             f"{command.qualified_name} {command.signature}".rstrip()
         )
+        # Its message can quote what someone wrote
+        log.debug("Refused %s: %s", command, type(cause).__name__)
 
     else:
         reference = generate_id()
@@ -337,8 +343,11 @@ async def reply_to_error(context: commands.Context, error: commands.CommandError
         await reply(context, title, description, colour=ERROR_COLOUR, is_kept=is_kept)
 
     except REQUEST_ERRORS as reply_error:
-        log.warning(
-            "Couldn't tell a user that %s failed: %s", context.command, reply_error
+        log.log(
+            get_log_level(reply_error),
+            "Couldn't tell a user that %s failed: %s",
+            context.command,
+            reply_error,
         )
 
 
@@ -352,4 +361,14 @@ async def delete_command_message(message: stoat.Message) -> None:
         await message.delete()
 
     except REQUEST_ERRORS as error:
-        log.warning("Couldn't delete a command message in %s: %s", server_id, error)
+        log.log(
+            get_log_level(error),
+            "Couldn't delete a command message in %s: %s",
+            server_id,
+            error,
+        )
+
+
+def get_log_level(error: Exception) -> int:
+    """A missing permission is for the server to fix, so it isn't a warning for us."""
+    return logging.DEBUG if isinstance(error, stoat.Forbidden) else logging.WARNING

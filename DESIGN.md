@@ -343,16 +343,20 @@ put a real secret in it.
 **Log levels:** with telemetry on, the bot's own logs (`bot.*`) always go to Grafana from debug up, whatever `LOG_LEVEL`
 is. Libraries only log from info up, to both places, as their debug logs are noisy and could include message content.
 
+Warnings are for problems the maintainer can act on. If a server hasn't given the bot a permission, or a command is
+refused for an expected reason, log it at debug.
+
 **Log details:** everything logged during a command or event also says which one it was, with the server, channel, message
 and user IDs that Stoat gave, plus the suggestion and author IDs once known. On stdout they are at the end of the line. In
 Grafana each is its own field.
 
 **Traces and metrics:** each command, event and clean up run gets one span, one duration and, if it fails unexpectedly, a
 failure count. Spans say what type of error it was, but not its message, as that could hold what someone wrote. The full
-error is in the logs, which carry the same trace ID.
+error is in the logs, which carry the same trace ID. Subcommands go by their full name, such as `config prefix`.
 
-A vote's span says who voted and which way, unless the suggestion is already resolved. Reactions on messages
-that aren't suggestions are looked up, then left out of traces and metrics. If the lookup fails, the failure is recorded
+A vote's span says which server it was in, who voted and which way. It leaves out the last two if the suggestion is
+already resolved. Reactions on messages that aren't suggestions are looked up, then left out of traces and metrics. So are
+deleted messages and channels, unless a pending suggestion was in them. If the lookup fails, the failure is recorded
 without the user's ID.
 
 ## Stack

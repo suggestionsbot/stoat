@@ -128,17 +128,24 @@ async def test_command_messages_are_only_deleted_in_servers(client, monkeypatch)
     in_dm.delete.assert_not_awaited()
 
 
-@pytest.mark.parametrize("error", [create_http_error(), TimeoutError()])
+@pytest.mark.parametrize(
+    ("error", "level"),
+    [(create_http_error(), "DEBUG"), (TimeoutError(), "WARNING")],
+)
 async def test_failing_to_delete_the_command_is_only_logged(
-    client, monkeypatch, caplog, error
+    client, monkeypatch, caplog, error, level
 ):
+    caplog.set_level(logging.DEBUG, "bot")
     use_as_help(monkeypatch, client, do_nothing)
     message = create_message()
     message.delete.side_effect = error
 
     await send(client, message)
 
-    assert "Couldn't delete a command message in SERVER" in caplog.text
+    (record,) = [each for each in caplog.records if "Couldn't" in each.message]
+    assert "delete a command message in SERVER" in record.message
+    # Only the server can fix a missing permission
+    assert record.levelname == level
 
 
 @pytest.mark.parametrize(
@@ -265,24 +272,29 @@ async def test_long_answers_stay_for_longer(monkeypatch, length, delay):
 
 
 async def test_being_unable_to_reply_is_only_logged(client, caplog):
+    caplog.set_level(logging.DEBUG, "bot")
     message = create_message()
     message.channel.send.side_effect = create_http_error()
 
     await send(client, message)
 
-    assert "Couldn't tell a user that help failed" in caplog.text
+    (record,) = [each for each in caplog.records if "Couldn't" in each.message]
+    assert "tell a user that help failed" in record.message
+    assert record.levelname == "DEBUG"
 
 
 async def test_misused_commands_show_how_to_use_them(client, monkeypatch, caplog):
     async def handler(context, *, text: str):
         pytest.fail("The text is missing")
 
+    caplog.set_level(logging.DEBUG, "bot")
     use_as_help(monkeypatch, client, handler)
     message = create_message()
 
     await send(client, message)
 
     assert "`help <text>`" in get_reply(message).description
+    assert "Refused help: MissingRequiredArgument" in caplog.text
     assert "failed with reference" not in caplog.text
 
 

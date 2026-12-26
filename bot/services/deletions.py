@@ -11,6 +11,7 @@ from bot.models import Suggestion, SuggestionState
 from bot.platform.errors import PlatformError
 from bot.platform.messages import Platform
 from bot.services.suggestions import DELETED, is_unclaimed
+from bot.telemetry import stop_tracking
 
 log = logging.getLogger(__name__)
 
@@ -35,6 +36,7 @@ class DeletionService:
         query = select(Suggestion.id).where(is_here, is_pending).limit(1)
         async with self.session.begin():
             if (await self.session.exec(query)).first() is None:
+                stop_tracking()
                 return
 
         await asyncio.sleep(CHANNEL_DELETE_DELAY)
@@ -59,5 +61,8 @@ class DeletionService:
         async with self.session.begin():
             deleted = (await self.session.exec(statement)).scalars().all()
 
-        if deleted:
-            log.debug("Marked as deleted: %s", ", ".join(deleted))
+        if not deleted:
+            stop_tracking()
+            return
+
+        log.debug("Marked as deleted: %s", ", ".join(deleted))

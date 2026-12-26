@@ -28,9 +28,12 @@ class VoteService:
 
     async def handle_vote(self, message_id: str, user_id: str, emoji: str) -> None:
         """Keep each person to one vote, and undo votes on finished suggestions."""
-        query = select(Suggestion.sID, Suggestion.channel_id, Suggestion.state).where(
-            Suggestion.message_id == message_id
-        )
+        query = select(
+            Suggestion.sID,
+            Suggestion.server_id,
+            Suggestion.channel_id,
+            Suggestion.state,
+        ).where(Suggestion.message_id == message_id)
         async with self.session.begin():
             suggestion = (await self.session.exec(query)).one_or_none()
 
@@ -38,8 +41,8 @@ class VoteService:
             stop_tracking()
             return
 
-        suggestion_id, channel_id, state = suggestion
-        add_ids(suggestion_id=suggestion_id)
+        suggestion_id, server_id, channel_id, state = suggestion
+        add_ids(suggestion_id=suggestion_id, server_id=server_id)
         if state == SuggestionState.PENDING:
             add_ids(user_id=user_id, vote="up" if emoji == UP else "down")
             unwanted = OPPOSITE[emoji]
