@@ -47,7 +47,7 @@ IDs, but no names or anything people wrote:
 ## The public bot
 
 The maintainer of this project runs the public bot, the one our invite links add. Its telemetry is on, so its logs and the
-records described above go to Grafana Cloud. The logs include debug logs, with the names of people who run commands. Logs
-are kept for 14 days.
+records described above go to Grafana Cloud. The logs include debug logs, with the names of people who run commands. All of
+it is kept for 14 days.
 
 To ask about your data or have it deleted, [contact us on Discord](https://suggestions.gg/contact).
