@@ -371,8 +371,9 @@ Git, but the final image doesn't.
 - **Licence:** AGPL-3.0, like v4. `help` links to the source code.
 - **CI on pull requests:** Ruff, ty, tests against a real Postgres, a vulnerability scan and a Docker build. Changes to
   `docs/` alone only build the docs.
-- **Release:** a tag on `main`, such as `v1.0.0`, builds, signs and publishes an x86 image to GitHub's registry. It is
-  signed with GitHub's attestations, so there is no key to look after. To check an image, run
+- **Release:** a tag on `main`, such as `v1.0.0`, runs the same checks again. If they pass, it builds, signs and publishes
+  an x86 image to GitHub's registry. It is signed with GitHub's attestations, so there is no key to look after. To check
+  an image, run
   `gh attestation verify oci://ghcr.io/suggestionsbot/stoat:latest --repo suggestionsbot/stoat`.
 - **Docs hosting:** the site must also deploy from Cloudflare Pages without changes. Keep it fully static, with no server
   code or Cloudflare adapter, so Pages only needs `docs` as the root directory, the build command and `dist` as the
