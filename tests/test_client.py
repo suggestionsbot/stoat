@@ -19,6 +19,7 @@ from bot.errors import ExpectedError
 from bot.settings import load_settings
 from bot.text import errors as error_text
 from bot.text import help as help_text
+from bot.text import links
 
 SETTINGS = load_settings(
     {"STOAT_BOT_TOKEN": "token", "DATABASE_URL": "postgresql://localhost/unused"}
@@ -96,7 +97,7 @@ async def test_help(client, content):
 
     reply = get_reply(message)
     assert reply.description.startswith("`s!help` Shows this message")
-    assert help_text.AI_NOTICE in reply.description
+    assert links.SOURCE_CODE in reply.description
     assert len(reply.description.encode()) < 2000
     message.delete.assert_awaited_once()
 
