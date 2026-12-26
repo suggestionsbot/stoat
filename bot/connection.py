@@ -1,10 +1,18 @@
 import asyncio
 import logging
+from collections import defaultdict
 from typing import Any, Final
 
 import aiohttp
 import stoat
-from stoat.adapter import AIOHTTPAdapter, HTTPWebSocket, WebSocketConnectionFailure
+from stoat.adapter import (
+    AIOHTTPAdapter,
+    HTTPResponse,
+    HTTPWebSocket,
+    WebSocketConnectionFailure,
+)
+from stoat.http import DefaultRateLimiter
+from stoat.routes import CompiledRoute, Route
 from stoat.shard import Reconnect
 
 log = logging.getLogger(__name__)
@@ -21,6 +29,26 @@ INVALID_TOKEN: Final = "InvalidSession"  # noqa: S105
 
 def get_refusal_reason(error: stoat.AuthenticationError) -> str | None:
     return error.payload.get("data", {}).get("type")
+
+
+class QueueingHTTPClient(stoat.HTTPClient):
+    """stoat.py's requests, but the same kind to the same channel go one at a time.
+
+    stoat.py has its own lock for this, but never releases it if a request fails or times
+    out. Everything else in that channel would then wait until the bot restarts. Without
+    a lock, requests waiting for a rate limit are all sent at once, and some are dropped.
+    """
+
+    def __init__(self, token: str, **options: Any) -> None:  # noqa: ANN401
+        limiter = DefaultRateLimiter(no_concurrent_block=True)
+        super().__init__(token, rate_limiter=limiter, **options)
+        self.locks: defaultdict[tuple[Route, str], asyncio.Lock] = defaultdict(
+            asyncio.Lock
+        )
+
+    async def raw_request(self, route: CompiledRoute, **options: Any) -> HTTPResponse:  # noqa: ANN401
+        async with self.locks[route.route, route.build_ratelimit_key()]:
+            return await super().raw_request(route, **options)
 
 
 class HeartbeatAdapter(AIOHTTPAdapter):

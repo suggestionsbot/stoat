@@ -14,7 +14,7 @@ from bot.cache.config import ConfigCache
 from bot.commands import ALL_COMMANDS
 from bot.commands.permissions import check_bot_can_answer
 from bot.commands.replies import ERROR_COLOUR, reply
-from bot.connection import HeartbeatAdapter, ReconnectingShard
+from bot.connection import HeartbeatAdapter, QueueingHTTPClient, ReconnectingShard
 from bot.database import create_session
 from bot.errors import ExpectedError
 from bot.events.deletions import handle_deleted_messages, handle_lost_channel
@@ -54,7 +54,9 @@ class SuggestionsBot(commands.Bot):
             case_insensitive=True,
             strip_after_prefix=True,
             token=settings.bot_token,
-            http_base=settings.api_url,
+            http=lambda _, state: QueueingHTTPClient(
+                settings.bot_token, base=settings.api_url, state=state
+            ),
             shard=lambda client, state: ReconnectingShard(
                 settings.bot_token,
                 adapter=HeartbeatAdapter(),
