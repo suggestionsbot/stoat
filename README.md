@@ -7,8 +7,6 @@ them.
 > This bot is an experiment in AI-assisted development. AI writes much of the code, and a human supervises it.
 > Suggestions for Discord is a separate project.
 
-There hasn't been a release yet. Until there is, an update may mean starting again with an empty database.
-
 ## What it does
 
 - Posts each suggestion as a card with 👍 and 👎 to vote with. Each person gets one vote.
