@@ -15,12 +15,13 @@ from opentelemetry.trace import StatusCode
 
 from bot import telemetry
 from bot.logs import LOG_DETAILS, configure_logging
+from bot.models import SuggestionState
 from bot.services.config import ConfigService
 from bot.services.resolving import ResolveService
 from bot.services.suggestions import SuggestionService
 from bot.services.votes import DOWN, UP, VoteService
 from tests.servers import SERVER, run
-from tests.suggestions import get_row, vote
+from tests.suggestions import change_rows, get_row, vote
 
 PROGRAM = """
 import logging
@@ -183,6 +184,13 @@ async def test_votes_are_recorded_but_other_reactions_are_not(
     assert first.attributes["user_id"] == "FAN"
     assert first.attributes["suggestion_id"] == row.sID
     assert durations == ["message_react", "message_react"]
+
+    await change_rows(bot, state=SuggestionState.APPROVED)
+    await vote(bot, platform, "FAN", UP)
+
+    *_, late = spans.get_finished_spans()
+    assert late.attributes["suggestion_id"] == row.sID
+    assert not {"user_id", "vote"} & set(late.attributes)
 
 
 async def test_a_failed_event_is_marked(bot, platform, spans, monkeypatch):

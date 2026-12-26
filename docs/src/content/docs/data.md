@@ -40,8 +40,8 @@ decides how long to keep them, and can send them to a monitoring service, debug 
 Whoever hosts the bot can also turn on telemetry, which sends a record of each command and event to that service. It holds
 IDs, but no names or anything people wrote:
 
-- When someone votes on a suggestion, it records their user ID, which way they voted, and the IDs of the suggestion,
-  channel and message. It doesn't record who reacts to other messages.
+- When someone votes on a pending suggestion, it records their user ID, which way they voted, and the IDs of the
+  suggestion, channel and message. It doesn't record who reacts to finished suggestions or other messages.
 - When a message the bot can see is deleted, it records the IDs of the channel and message.
 
 ## The public bot

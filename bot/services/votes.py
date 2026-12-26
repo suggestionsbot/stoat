@@ -39,9 +39,15 @@ class VoteService:
             return
 
         suggestion_id, channel_id, state = suggestion
-        vote = "up" if emoji == UP else "down"
-        add_ids(user_id=user_id, suggestion_id=suggestion_id, vote=vote)
-        unwanted = OPPOSITE[emoji] if state == SuggestionState.PENDING else emoji
+        add_ids(suggestion_id=suggestion_id)
+        if state == SuggestionState.PENDING:
+            add_ids(user_id=user_id, vote="up" if emoji == UP else "down")
+            unwanted = OPPOSITE[emoji]
+
+        else:
+            # Too late to count, so it isn't recorded as a vote
+            unwanted = emoji
+
         for each in (emoji, unwanted):
             earlier = self.removals.pop((message_id, user_id, each), None)
             if earlier is not None:
