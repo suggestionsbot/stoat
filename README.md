@@ -48,7 +48,8 @@ cd stoat
 cp .env.example .env
 ```
 
-Fill in `STOAT_BOT_TOKEN` in `.env` and choose a `POSTGRES_PASSWORD`, then start the bot and its database:
+Fill in `STOAT_BOT_TOKEN` in `.env` and choose a `POSTGRES_PASSWORD`, then start the bot and its database. This
+downloads our [ready-made image](https://github.com/suggestionsbot/stoat/pkgs/container/stoat), so there is nothing to build:
 
 ```sh
 docker compose up -d

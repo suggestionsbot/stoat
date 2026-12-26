@@ -5,8 +5,11 @@ sidebar:
   order: 1
 ---
 
-You need a computer that stays on, with Git and Docker with Compose. The released bot only runs on x86 processors. For an
-ARM one, such as a Raspberry Pi, [build it yourself](#build-it-yourself).
+You need a computer that stays on, with Git and Docker with Compose.
+
+You don't have to build the bot. These steps use our ready-made image, `ghcr.io/suggestionsbot/stoat`, and you can see
+every version on [GitHub](https://github.com/suggestionsbot/stoat/pkgs/container/stoat). It only runs on x86 processors.
+For an ARM one, such as a Raspberry Pi, [build it yourself](#build-it-yourself).
 
 ## 1. Create a bot
 
@@ -56,6 +59,8 @@ git pull
 docker compose pull
 docker compose up -d
 ```
+
+This gets the latest release. To stay on one version instead, replace `latest` in `compose.yaml` with its number.
 
 The bot updates its database when it starts. Security fixes only go into the latest version, so keep yours up to date.
 
