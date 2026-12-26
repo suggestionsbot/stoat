@@ -216,9 +216,12 @@ class SuggestionsBot(commands.Bot):
         )
 
     async def on_channel_delete(self, event: stoat.ChannelDeleteEvent, /) -> None:
-        await self.handle_event(
+        # This waits for Stoat, and stoat.py only forgets the channel once this method
+        # ends. By then the bot could have been let back in
+        checking = self.handle_event(
             "channel_delete", handle_lost_channel, event, channel_id=event.channel_id
         )
+        self.track_command_task(asyncio.create_task(checking))
 
     async def handle_event[T](
         self, name: str, handler: Callable[[T], Awaitable[None]], about: T, **ids: str
