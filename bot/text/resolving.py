@@ -1,6 +1,6 @@
 SENT_TITLE = "Suggestion Resolved"
 NOT_FOUND = (
-    "I cannot find a suggestion with that ID to resolve. Use the suggestion ID from its "
+    "I cannot find a suggestion with that ID. Use the suggestion ID from its "
     "card, such as `a1b2-c3d4`, or reply to the card."
 )
 SEVERAL_CARDS = "You replied to more than one suggestion. Please reply to only one."
@@ -8,10 +8,10 @@ DIFFERENT_CARD = (
     "You replied to one suggestion but gave the ID of another, so I don't know which you "
     "meant. Please use only one of them."
 )
-DELETED = "This suggestion's message was deleted, so it can't be resolved."
-BEING_RESOLVED = (
-    "This suggestion is already being resolved. If nothing changes, try again in two "
-    "minutes."
+DELETED = "This suggestion's message was deleted, so it can't be changed."
+BEING_CHANGED = (
+    "Someone else is changing this suggestion right now. If nothing happens, try again "
+    "in two minutes."
 )
 REFUSED = (
     "Stoat didn't let me publish the result, so the suggestion is still pending. "

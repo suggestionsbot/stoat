@@ -3,7 +3,7 @@
 This is the design for a suggestions bot for [Stoat](https://stoat.chat) (formerly Revolt). Read it with `AGENTS.md`,
 which covers how to work in this repo. If the two disagree, stop and ask the maintainer.
 
-Steps 1 to 5 of the [Build order](#build-order) are built.
+Steps 1 to 6 of the [Build order](#build-order) are built.
 
 ## Goals
 
@@ -34,6 +34,7 @@ tested on stoat.chat.
 | Removing someone else's reaction needs Manage Messages, and gives "not found" if it isn't there | Treat "not found" as success when removing the opposite vote |
 | A bot can DM anyone it shares a server with, unless one has blocked the other | A DM can fail. That is never an error |
 | Slowmode applies to bots without Bypass Slowmode | Ask for that permission in the setup docs |
+| The channel deleted event is also sent when the bot can no longer see a channel, and just before a real deletion happens | Wait a few seconds, then ask Stoat for the channel. Only "not found" means it was deleted |
 | All IDs are ULID strings | Store them as text, never integers |
 | The ready event fires on every reconnect | Its handler must be safe to run many times |
 
@@ -90,7 +91,7 @@ If the member has a role that isn't in the cache, fetch the server first, as sto
 | All | View channel and send messages, in the channel the command was used in |
 | `suggest` | View channel, read message history, send messages, send embeds, react and manage messages, in the suggestions channel |
 | `approve`, `reject` | View channel, read message history and manage messages, in the card's channel. View channel, send messages and send embeds, in the result channel if one is set, or in the card's channel if not |
-| `note`, `removenote` | View channel and read message history, in the current card's channel |
+| `note`, `removenote` | View channel, read message history, send messages and send embeds, in the current card's channel. Stoat needs the last two to edit a message |
 
 - If something is missing, say which permission, in which channel, and that staff need to fix it. If the bot can't send
   messages in the channel the command was used in, it can't answer, so only log it.
@@ -190,8 +191,8 @@ until step 4, so only the claim is saved before then.
 5. **Save it all at once:** the state, reason, staff member's ID and name, vote totals and new message ID. Never count
    again after this.
 6. **Clean up.** Delete the original if a new card was posted, or clear its reactions if it was edited.
-7. **DM the author,** record that it was tried, and mark the resolve as finished. The DM comes with step 6 of the
-   [build order](#build-order).
+7. **Mark it as finished, then DM the author.** Only the run that marks it sends the DM, so there is never a second one.
+   If the bot stops in between, the author gets none.
 8. **Confirm to staff** with a link to the card.
 
 Rules for when it goes wrong:
@@ -210,6 +211,7 @@ Rules for when it goes wrong:
 - When a pending suggestion's message is deleted, mark it as deleted. That includes bulk deletes and the channel itself
   being deleted.
 - Ignore deletions of suggestions that are resolved or have a live claim, as the bot deletes messages itself.
+- When a channel seems to be deleted, check with Stoat first, as the bot may only have lost access to it.
 - If it happened while the bot was offline, `approve`, `reject`, `note` and `removenote` find out and mark it then.
 - Deleted is final. The author isn't told, as it may have been removed for moderation.
 - If a result card is deleted later, the suggestion keeps its decision.
@@ -219,7 +221,10 @@ Rules for when it goes wrong:
 - One note per suggestion. Setting it again replaces it.
 - Allowed on pending, approved and rejected suggestions. Update whichever card is current.
 - If the card can't be updated, still save the note and tell staff.
-- Setting the same text again does nothing, so the note keeps its original writer.
+- Setting the same text again keeps the original writer and sends no DM. It still updates the card, so staff can run the
+  command again if that failed.
+- On a pending suggestion, changing the note takes the same claim as resolving. Otherwise a slow note could put the
+  pending card back over a result. Staff who try to do both at once are asked to try again.
 
 ## DMs to the author
 
@@ -230,8 +235,8 @@ Rules for when it goes wrong:
 | Note removed | That the note was removed |
 
 Every DM also has the suggestion, its sID and a link that jumps to its card. Link to the result card if there is one, as
-the original has been deleted. If it doesn't all fit, shorten the suggestion, as the link has the rest. Never name the
-staff member in a DM. If a DM fails, log it without the content and carry on.
+the original has been deleted. The [text limits](#text-limits) leave enough room for all of it. Never name the staff
+member in a DM. If a DM fails, log it without the content and carry on.
 
 ## Data
 
@@ -253,7 +258,7 @@ rejected channel, removed at.
 | ID | Primary key |
 | sID | Business ID, unique |
 | Server ID, author ID, author name | |
-| Note added by, note added by name | Replaced along with the note, and emptied when it is removed |
+| Note added by, note added by name, note added at | Replaced along with the note, and emptied when it is removed |
 | Text, note, reason | Emptied 30 days after a suggestion is deleted |
 | State | pending, approved, rejected or deleted |
 | Channel ID, message ID | The original card. Message ID is unique |
@@ -261,7 +266,7 @@ rejected channel, removed at.
 | Up votes, down votes | Empty until counted |
 | Claimed at | The claim, and later the time shown on the card |
 | Resolved by, resolved by name | Saved with the result |
-| DM tried at, finished at | Resolve progress |
+| Finished at | When the resolve was completed, just before the DM |
 | Deleted at | |
 
 ### Keeping and deleting data

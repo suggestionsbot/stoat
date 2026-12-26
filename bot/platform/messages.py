@@ -55,6 +55,25 @@ class Platform:
         async with translate_errors(REQUEST_TIMEOUT):
             await self.http.delete_message(channel_id, message_id)
 
+    async def send_dm(self, user_id: str, card: Card) -> None:
+        async with translate_errors(REQUEST_TIMEOUT):
+            channel = await self.http.open_dm(user_id)
+            await self.http.send_message(channel.id, embeds=[card.to_embed()])
+
+    async def is_channel_deleted(self, channel_id: str) -> bool:
+        try:
+            async with translate_errors(REQUEST_TIMEOUT):
+                await self.http.get_channel(channel_id)
+
+        except MissingError:
+            return True
+
+        except ForbiddenError:
+            # It is still there, but the bot can't see it
+            return False
+
+        return False
+
     async def count_votes(
         self, channel_id: str, message_id: str, emoji: Sequence[str]
     ) -> list[int]:

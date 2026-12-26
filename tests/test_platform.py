@@ -80,3 +80,31 @@ async def test_votes_are_counted_without_the_bots_own():
         1,
         0,
     ]
+
+
+@pytest.mark.parametrize(
+    ("answer", "is_deleted"),
+    [
+        ({"return_value": SimpleNamespace()}, False),
+        ({"side_effect": create_error(stoat.Forbidden, 403)}, False),
+        ({"side_effect": create_error(stoat.NotFound, 404)}, True),
+    ],
+)
+async def test_only_a_channel_that_is_not_found_is_deleted(answer, is_deleted):
+    platform = create_platform(get_channel=AsyncMock(**answer))
+
+    assert await platform.is_channel_deleted("CHANNEL") is is_deleted
+
+
+async def test_dms_go_to_the_persons_own_channel():
+    send_message = AsyncMock()
+    open_dm = AsyncMock(return_value=SimpleNamespace(id="DM"))
+    platform = create_platform(open_dm=open_dm, send_message=send_message)
+
+    await platform.send_dm("USER", Card("Title", "Hi <@USER>", "#FFD663"))
+
+    open_dm.assert_awaited_once_with("USER")
+    call = send_message.await_args
+    assert call is not None
+    assert call.args == ("DM",)
+    assert call.kwargs.keys() == {"embeds"}

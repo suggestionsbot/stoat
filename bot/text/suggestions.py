@@ -6,6 +6,7 @@ from bot.models import Suggestion
 # A card shares Stoat's 2,000 byte limit between everything on it
 MAX_SUGGESTION_BYTES = 1000
 MAX_REASON_BYTES = 250
+MAX_NOTE_BYTES = 250
 MAX_NAME_BYTES = 40
 
 SENT_TITLE = "Suggestion Sent"
@@ -71,11 +72,22 @@ def describe_card(suggestion: Suggestion) -> str:
     else:
         parts.append(("Status", status))
 
+    if suggestion.note_by_id and suggestion.note_by_name:
+        staff = describe_person(suggestion.note_by_id, suggestion.note_by_name)
+        parts.append(("Moderator", staff))
+
     # What people wrote goes last, as an unclosed code block would hide what's below it
     if suggestion.reason:
         parts.append(("Resolution Note", show_link_addresses(suggestion.reason)))
 
+    if suggestion.note:
+        parts.append(("Moderator Note", show_link_addresses(suggestion.note)))
+
     parts.append(("Suggestion", show_link_addresses(suggestion.text)))
+    return join_parts(parts)
+
+
+def join_parts(parts: list[tuple[str, str]]) -> str:
     return "\n\n".join(f"**{heading}**\n{text}" for heading, text in parts)
 
 

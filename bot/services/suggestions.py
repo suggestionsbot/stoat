@@ -3,7 +3,7 @@ from collections.abc import Sequence
 from datetime import timedelta
 from typing import Final
 
-from sqlalchemy import func, or_
+from sqlalchemy import ColumnElement, and_, func, or_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -18,6 +18,13 @@ from bot.text import resolving as resolving_text
 from bot.text import suggestions as suggestion_text
 
 COOLDOWN: Final = timedelta(seconds=60)
+CLAIM_LENGTH: Final = timedelta(minutes=2)
+"""Longer than counting and publishing can take, so two people never do both at once."""
+DELETED: Final = {
+    "state": SuggestionState.DELETED,
+    "deleted_at": func.now(),
+    "claimed_at": None,
+}
 COLOURS: Final[dict[str, str]] = {
     SuggestionState.PENDING: "#FFD663",
     SuggestionState.APPROVED: "#00E640",
@@ -100,6 +107,42 @@ class SuggestionService:
         # Ordinary words such as "long-term" look like an ID too, so compare them
         return found[0], rest if found[0].sID == suggestion_id else text
 
+    async def claim(self, suggestion: Suggestion) -> Suggestion:
+        """Stop anyone else from changing this, for as long as the claim lasts."""
+        statement = (
+            update(Suggestion)
+            .where(col(Suggestion.id) == suggestion.id, is_unclaimed())
+            .values(claimed_at=func.now())
+            .returning(Suggestion)
+            # It may have changed since it was found
+            .execution_options(populate_existing=True)
+        )
+        async with self.session.begin():
+            result = await self.session.exec(statement)
+            claimed = result.scalar_one_or_none()
+
+        if claimed is None:
+            raise ExpectedError(resolving_text.BEING_CHANGED)
+
+        # Changes to it are then only saved by save()
+        self.session.expunge(claimed)
+        return claimed
+
+    async def save(self, suggestion: Suggestion, **values: object) -> Suggestion:
+        """Return the suggestion as it is now saved."""
+        statement = (
+            update(Suggestion)
+            .where(col(Suggestion.id) == suggestion.id)
+            .values(**values)
+            .returning(Suggestion)
+            .execution_options(populate_existing=True)
+        )
+        async with self.session.begin():
+            return (await self.session.exec(statement)).scalar_one()
+
+    async def mark_as_deleted(self, suggestion: Suggestion) -> None:
+        await self.save(suggestion, **DELETED)
+
     async def check_cooldown(self, server_id: str, author_id: str) -> None:
         # Makes a second suggestion sent at the same moment wait for the first
         lock = func.hashtextextended(f"{server_id}:{author_id}", 0)
@@ -127,6 +170,15 @@ class SuggestionService:
             suggestion = (await self.session.exec(statement)).scalar_one_or_none()
             if suggestion is not None:
                 return suggestion
+
+
+def is_unclaimed() -> ColumnElement[bool]:
+    """Match pending suggestions that nobody is changing."""
+    claimed_at = col(Suggestion.claimed_at)
+    return and_(
+        col(Suggestion.state) == SuggestionState.PENDING,
+        or_(claimed_at.is_(None), claimed_at < func.now() - CLAIM_LENGTH),
+    )
 
 
 def create_card(suggestion: Suggestion) -> Card:

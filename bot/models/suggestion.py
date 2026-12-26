@@ -26,9 +26,16 @@ class Suggestion(Timestamps, table=True):
     author_name: str = Field(sa_type=Text)
     text: str = Field(sa_type=Text)
     state: str = Field(default=SuggestionState.PENDING, sa_type=Text)
-    channel_id: str = Field(sa_type=Text)
+    channel_id: str = Field(sa_type=Text, index=True)
     message_id: str | None = Field(default=None, sa_type=Text, unique=True)
 
+    note: str | None = Field(default=None, sa_type=Text)
+    note_by_id: str | None = Field(default=None, sa_type=Text)
+    note_by_name: str | None = Field(default=None, sa_type=Text)
+    note_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+
+    # When staff started resolving it or changing its note. Stops two people doing so at
+    # once, and runs out so a crash can't block it. Once resolved, the card shows it
     claimed_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
     reason: str | None = Field(default=None, sa_type=Text)
     resolved_by_id: str | None = Field(default=None, sa_type=Text)
@@ -37,5 +44,7 @@ class Suggestion(Timestamps, table=True):
     down_votes: int | None = None
     result_channel_id: str | None = Field(default=None, sa_type=Text)
     result_message_id: str | None = Field(default=None, sa_type=Text, unique=True)
+    # When resolving was completed, including clearing up the old card. If it's resolved
+    # but this is empty, running the command again finishes the job and sends the DM
     finished_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
     deleted_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))

@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable
 from typing import Final
 
 import asyncpg
@@ -16,6 +17,7 @@ from bot.commands.replies import ERROR_COLOUR, reply
 from bot.connection import HeartbeatAdapter, ReconnectingShard
 from bot.database import create_session
 from bot.errors import ExpectedError
+from bot.events.deletions import handle_deleted_messages, handle_lost_channel
 from bot.events.votes import handle_vote
 from bot.ids import generate_id
 from bot.platform.messages import REQUEST_ERRORS
@@ -105,10 +107,29 @@ class SuggestionsBot(commands.Bot):
             await context.command.dispatch_error(context, wrapped)
 
     async def on_message_react(self, event: stoat.MessageReactEvent, /) -> None:
-        if self.is_stopping or event.emoji not in VOTE_EMOJI:
+        if event.emoji not in VOTE_EMOJI:
             return
 
         if self.me is not None and event.user_id == self.me.id:
+            return
+
+        await self.handle_event(handle_vote, event)
+
+    async def on_message_delete(self, event: stoat.MessageDeleteEvent, /) -> None:
+        await self.handle_event(handle_deleted_messages, [event.message_id])
+
+    async def on_message_delete_bulk(
+        self, event: stoat.MessageDeleteBulkEvent, /
+    ) -> None:
+        await self.handle_event(handle_deleted_messages, event.message_ids)
+
+    async def on_channel_delete(self, event: stoat.ChannelDeleteEvent, /) -> None:
+        await self.handle_event(handle_lost_channel, event)
+
+    async def handle_event[T](
+        self, handler: Callable[[T], Awaitable[None]], about: T
+    ) -> None:
+        if self.is_stopping:
             return
 
         self.track_command_task(asyncio.current_task())
@@ -117,10 +138,10 @@ class SuggestionsBot(commands.Bot):
                 self.manager.enter_context(Contexts.ROOT),
                 self.manager.enter_context(HANDLER_CONTEXT),
             ):
-                await handle_vote(event)
+                await handler(about)
 
         except DATABASE_ERRORS as error:
-            log.warning("Couldn't check a vote on %s: %s", event.message_id, error)
+            log.warning("%r failed: %s", handler, error)
 
     def dispatch(self, event: stoat.BaseEvent, /) -> asyncio.Task[None]:
         task = super().dispatch(event)

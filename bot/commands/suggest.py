@@ -58,9 +58,7 @@ async def suggest(
     )
     log.debug("%s (%s) suggested %s in %s", name, author.id, suggestion.sID, server.id)
     if context.channel.id != channel_id:
-        link = links.create_message_link(
-            settings.app_url, server.id, channel_id, str(suggestion.message_id)
-        )
+        link = links.create_card_link(settings.app_url, suggestion)
         await reply(
             context,
             suggestion_text.SENT_TITLE,
