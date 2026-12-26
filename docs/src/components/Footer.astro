@@ -10,25 +10,37 @@ const { hasSidebar } = Astro.locals.starlightRoute;
   hasSidebar ? (
     <Default />
   ) : (
-    // Small screens hide these in the title bar, and these pages have no menu to hold them
     <footer>
-      <SocialIcons />
-      <ThemeSelect />
+      <a href="/privacy/">Privacy policy</a>
+      <a href="/terms/">Terms of service</a>
+      {/* Small screens hide these in the title bar, and these pages have no menu to hold them */}
+      <div>
+        <SocialIcons />
+        <ThemeSelect />
+      </div>
     </footer>
   )
 }
 
 <style>
-  footer {
+  footer,
+  div {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 1.5rem;
+  }
+
+  footer {
     padding-block: 1.5rem;
   }
 
+  footer > a {
+    color: var(--sl-color-text-accent);
+  }
+
   @media (min-width: 50rem) {
-    footer {
+    div {
       display: none;
     }
   }

@@ -1,0 +1,48 @@
+name: Report a bug
+description: Something in the bot or on the website is broken
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check [Fix a problem](https://stoat.suggestions.gg/guides/problems/) first, as it covers the common ones.
+
+        Anyone can read this issue. Don't post bot tokens, passwords or private messages.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What went wrong?
+      description: Say what happened and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen again?
+      placeholder: |
+        1. Run `s!suggest` with ...
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: reference
+    attributes:
+      label: Error reference
+      description: If the bot gave you a reference, copy it here. It helps us find the error in the logs.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      options:
+        - The public bot
+        - A copy I host
+        - A copy someone else hosts
+        - The website
+    validations:
+      required: true
+  - type: textarea
+    id: hosting
+    attributes:
+      label: If you host the bot, its version and logs
+      description: Give the image tag or commit. Remove tokens, passwords and people's names from the logs.
+      render: text
