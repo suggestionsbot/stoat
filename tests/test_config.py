@@ -194,6 +194,18 @@ async def test_config_lists_missing_permissions_and_what_they_break(bot, manager
         assert "React" not in reply
 
 
+async def test_config_checks_what_notes_need_in_result_channels(bot, manager):
+    closed = {"BOTS": override(deny=Permission.READ_MESSAGE_HISTORY)}
+    results = create_channel(RESULTS, "results", role_permissions=closed)
+    add_server(bot, channels=[create_channel(IDEAS, "ideas"), results])
+
+    saved = (await run(bot, manager, "s!config approved results")).reply
+    overview = (await run(bot, manager, "s!config")).reply
+
+    assert "- **Read Message History:**" in saved
+    assert "- **Read Message History:**" in overview
+
+
 async def test_config_says_when_a_channel_is_gone(bot, manager):
     await run(bot, manager, "s!config suggestions ideas")
     add_server(bot, channels=[create_channel(RESULTS, "results")])

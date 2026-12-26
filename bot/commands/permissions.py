@@ -26,16 +26,14 @@ SOMETIMES_NEEDED: Final = Permission.BYPASS_SLOWMODE | Permission.USE_EXTERNAL_E
 """Config lists these, but commands go ahead without them, as most still work."""
 RESULT_CHANNEL: Final = (
     Permission.VIEW_CHANNEL
+    | Permission.READ_MESSAGE_HISTORY
     | Permission.SEND_MESSAGES
     | Permission.SEND_EMBEDS
     | Permission.BYPASS_SLOWMODE
     | Permission.USE_EXTERNAL_EMOJIS
 )
 SUGGESTIONS_CHANNEL: Final = (
-    RESULT_CHANNEL
-    | Permission.READ_MESSAGE_HISTORY
-    | Permission.REACT
-    | Permission.MANAGE_MESSAGES
+    RESULT_CHANNEL | Permission.REACT | Permission.MANAGE_MESSAGES
 )
 
 

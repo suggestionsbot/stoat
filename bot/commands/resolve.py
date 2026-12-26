@@ -26,7 +26,7 @@ from bot.text import resolving as resolving_text
 log = logging.getLogger(__name__)
 
 USAGE: Final = "<suggestion ID> [reason]"
-PUBLISH: Final = RESULT_CHANNEL & ~SOMETIMES_NEEDED
+PUBLISH: Final = RESULT_CHANNEL & ~SOMETIMES_NEEDED & ~Permission.READ_MESSAGE_HISTORY
 TIDY_UP: Final = (
     Permission.VIEW_CHANNEL | Permission.READ_MESSAGE_HISTORY | Permission.MANAGE_MESSAGES
 )

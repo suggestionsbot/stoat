@@ -24,7 +24,9 @@ from tests.servers import (
     SERVER,
     add_member,
     add_server,
+    create_channel,
     create_role,
+    override,
     run,
 )
 from tests.suggestions import change_rows, get_row, get_rows, vote
@@ -77,6 +79,19 @@ async def test_rejecting_can_move_the_card(bot, staff, platform):
     assert (card.channel_id, card.emoji, card.colour) == (RESULTS, (), "#CF000F")
     assert "Resolution Note" not in card.text
     assert f"{LINK}/{RESULTS}/CARD 2" in message.reply
+
+
+async def test_moving_a_card_does_not_need_to_read_the_result_channel(
+    bot, staff, platform
+):
+    closed = {"BOTS": override(deny=Permission.READ_MESSAGE_HISTORY)}
+    results = create_channel(RESULTS, "results", role_permissions=closed)
+    add_server(bot, channels=[create_channel(IDEAS, "ideas"), results])
+    await move_results(bot, approved_channel_id=RESULTS)
+
+    await run(bot, staff, "s!approve", replies=["CARD 1"])
+
+    assert (await get_row(bot)).state == SuggestionState.APPROVED
 
 
 @pytest.mark.parametrize("command", ["approve", "reject"])
