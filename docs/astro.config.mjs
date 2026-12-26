@@ -23,6 +23,7 @@ export default defineConfig({
       logo: { src: "./src/assets/logo.png", alt: "" },
       favicon: "/favicon.png",
       customCss: ["./src/styles/theme.css"],
+      expressiveCode: { defaultProps: { frame: "none" } },
       components: {
         Head: "./src/components/Head.astro",
         Hero: "./src/components/Hero.astro",
