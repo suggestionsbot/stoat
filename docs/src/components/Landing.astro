@@ -1,0 +1,287 @@
+---
+import { LinkButton } from "@astrojs/starlight/components";
+import BotCard from "./BotCard.astro";
+
+const steps = [
+  {
+    command: "s!suggest Book club",
+    title: "Someone suggests",
+    text: "The bot posts their idea as a card in the channel you picked.",
+  },
+  {
+    command: "👍 or 👎",
+    title: "Everyone votes",
+    text: "One tap to vote. Voting the other way moves your vote.",
+  },
+  {
+    command: "s!approve Great idea",
+    title: "Staff decide",
+    text: "Reply to the card with a decision. It shows the final count and the reason, and the author gets a DM.",
+  },
+];
+---
+
+<div class="landing not-content">
+  <section>
+    <h2>From idea to answer in three steps</h2>
+    <ol class="steps">
+      {
+        steps.map(({ command, title, text }) => (
+          <li>
+            <code>{command}</code>
+            <h3>{title}</h3>
+            <p>{text}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="field">
+    <h2>What you get</h2>
+    <ul class="features">
+      <li>
+        <div>
+          <h3>A home for each result</h3>
+          <p>Move approved and rejected suggestions to their own channels, or leave them where they are.</p>
+        </div>
+        <div class="example" style="--state: #00e640">
+          <span># approved</span>
+          <BotCard title="Suggestion ID: m3rj-8wcd">
+            <dl>
+              <dt>Status</dt>
+              <dd>Approved | Created 3 days ago | Resolved just now</dd>
+              <dt>Results</dt>
+              <dd>{"👍: 15\n👎: 3\nApproval: 83%"}</dd>
+              <dt>Resolution Note</dt>
+              <dd>Great idea, starting Friday</dd>
+              <dt>Suggestion</dt>
+              <dd>Add a channel for pet photos.</dd>
+            </dl>
+          </BotCard>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h3>Notes from staff</h3>
+          <p>Tell people an idea is planned, or ask for more detail, without closing the vote.</p>
+        </div>
+        <div class="example">
+          <span># suggestions</span>
+          <BotCard title="Suggestion ID: p7wd-3hq8">
+            <dl>
+              <dt>Status</dt>
+              <dd>Pending | Created 1 day ago</dd>
+              <dt>Moderator</dt>
+              <dd>Sam (<span class="mention">@Sam</span>)</dd>
+              <dt>Moderator Note</dt>
+              <dd>Planned for January</dd>
+              <dt>Suggestion</dt>
+              <dd>Host a monthly quiz night.</dd>
+            </dl>
+          </BotCard>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h3>Setup that checks itself</h3>
+          <p>One command shows your settings, any permission the bot is missing and what won't work without it.</p>
+        </div>
+        <div class="example">
+          <span># staff</span>
+          <BotCard title="Server Configuration">
+            <dl>
+              <dd><b>Prefix:</b> <code>s!</code></dd>
+              <dd><b>Suggestions channel:</b> <span class="mention">#suggestions</span></dd>
+              <dd><b>Approved suggestions:</b> <span class="mention">#approved</span></dd>
+              <dd><b>Rejected suggestions:</b> Same message</dd>
+              <dt>Permissions I'm missing in <span class="mention">#suggestions</span></dt>
+              <dd><b>Manage Messages:</b> People can vote both ways, and I can't tidy up resolved suggestions</dd>
+            </dl>
+          </BotCard>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <section class="about">
+    <div>
+      <h2>Run your own copy</h2>
+      <p>The bot is open source, and can connect to stoat.chat or your own Stoat instance.</p>
+      <p>
+        <a href="/hosting/install/">Read the hosting guide</a>
+        <a href="https://github.com/suggestionsbot/stoat">Read the source</a>
+      </p>
+    </div>
+    <div>
+      <h2>Built with AI, and open about it</h2>
+      <p>
+        This bot is an experiment in AI-assisted development. AI writes much of the code, and a human supervises it.
+        Suggestions for Discord is a separate project.
+      </p>
+      <p>
+        <a href="/data/">See what it stores</a>
+        <a href="/support/">Get help</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="invite">
+    <h2>Invite it to your server</h2>
+    <LinkButton href="https://stoat.chat/bot/01MANMN6VC6DYM40EMM0YB371A">Invite the bot</LinkButton>
+  </section>
+</div>
+
+<style>
+  /* Starlight leaves a gap here, which would show under the last section */
+  :global(:root) {
+    --sl-main-pad: 0;
+  }
+
+  :global(main > .content-panel:last-child) {
+    padding-bottom: 0;
+  }
+
+  section {
+    padding-block: clamp(2.5rem, 6vw, 4.5rem);
+  }
+
+  h2 {
+    color: var(--sl-color-white);
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  p {
+    margin: 0;
+    line-height: 1.6;
+  }
+
+  .steps {
+    display: grid;
+    gap: 2.5rem;
+    margin: 2rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .steps code {
+    display: block;
+    padding: 0.85rem 1rem;
+    color: var(--sl-color-white);
+    background: var(--panel);
+    border-radius: 0.2rem 0.9rem 0.9rem;
+    overflow-wrap: anywhere;
+  }
+
+  h3 {
+    margin: 1.1rem 0 0.3rem;
+    color: var(--sl-color-white);
+    font-size: 1.4rem;
+    font-weight: 700;
+  }
+
+  .field {
+    background: var(--panel);
+    box-shadow: 0 0 0 100vmax var(--panel);
+    clip-path: inset(0 -100vmax);
+  }
+
+  .features {
+    display: grid;
+    gap: 2.5rem;
+    margin: 2rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .features li {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .features h3 {
+    margin-top: 0;
+  }
+
+  .example {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: 0.6rem;
+    padding: 0.9rem;
+    color: #b0b2b8;
+    background: #1a1b1e;
+    border-radius: 1rem;
+    font-size: 0.9rem;
+  }
+
+  .about {
+    display: grid;
+    gap: 3rem;
+  }
+
+  .about h2 {
+    font-size: clamp(1.5rem, 3vw, 1.9rem);
+  }
+
+  .about p {
+    margin-top: 1rem;
+  }
+
+  .about a {
+    display: inline-block;
+    margin-right: 1.5rem;
+    padding-block: 0.4rem;
+    color: var(--sl-color-text-accent);
+  }
+
+  .invite {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    background: var(--band-end);
+    box-shadow: 0 0 0 100vmax var(--band-end);
+    clip-path: inset(0 -100vmax);
+  }
+
+  .invite h2 {
+    color: var(--band-ink);
+  }
+
+  .invite :global(a) {
+    min-height: 2.75rem;
+    margin: 0;
+    color: var(--button-ink);
+    background: var(--button);
+    border-color: var(--button);
+  }
+
+  .invite :global(a:hover) {
+    background: var(--button-hover);
+  }
+
+  @media (min-width: 45rem) {
+    .steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 60rem) {
+    .features {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .features li {
+      grid-row: span 2;
+      grid-template-rows: subgrid;
+    }
+
+    .about {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4rem;
+    }
+  }
+</style>

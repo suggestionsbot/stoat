@@ -98,6 +98,7 @@ async def run(
         send=AsyncMock(),
     )
     message = SimpleNamespace(
+        id="MESSAGE",
         content=content,
         author_id=author.id,
         attachments=list(images),

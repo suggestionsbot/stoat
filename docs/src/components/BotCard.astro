@@ -1,0 +1,53 @@
+---
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<div class="card">
+  <strong>{title}</strong>
+  <slot />
+</div>
+
+<style>
+  .card {
+    padding: 0.9rem 1.1rem 1.1rem;
+    color: #e6e7ea;
+    background: #28292e;
+    border-left: 0.3rem solid var(--state, #ffd663);
+    border-radius: 0.5rem;
+    font-size: 0.95rem;
+    line-height: 1.45;
+  }
+
+  strong {
+    font-size: 1.05rem;
+  }
+
+  .card :global(dl),
+  .card :global(dd) {
+    margin: 0;
+  }
+
+  .card :global(dl) {
+    margin-top: 0.7rem;
+  }
+
+  .card :global(dt:not(:first-child)) {
+    margin-top: 0.7rem;
+  }
+
+  .card :global(dt) {
+    font-weight: 700;
+  }
+
+  .card :global(dd) {
+    white-space: pre-line;
+  }
+
+  .card :global(.mention) {
+    color: #ffd663;
+  }
+</style>

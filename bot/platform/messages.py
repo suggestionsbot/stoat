@@ -12,6 +12,8 @@ from bot.platform.errors import ForbiddenError, MissingError, PlatformError
 REQUEST_ERRORS: Final = (stoat.HTTPException, aiohttp.ClientError, OSError)
 REQUEST_TIMEOUT: Final = 30
 """stoat.py waits out rate limits, which could otherwise leave someone with no answer."""
+NOT_FROM_STOAT: Final = ("", "Unknown", "RocketError")
+"""What stoat.py calls an error page from a proxy, or an address Stoat doesn't have."""
 
 
 @dataclass(frozen=True)
@@ -119,6 +121,10 @@ async def translate_errors(timeout: float | None) -> AsyncGenerator[None]:  # no
             yield
 
     except stoat.NotFound as error:
+        if error.type in NOT_FROM_STOAT:
+            # Taking its word for it would mark suggestions as deleted for good
+            raise PlatformError(repr(error)) from error
+
         raise MissingError(str(error)) from error
 
     except stoat.Forbidden as error:

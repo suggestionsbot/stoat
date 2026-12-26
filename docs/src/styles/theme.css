@@ -1,0 +1,71 @@
+:root {
+  --brand: #ffd663;
+  --brand-ink: #241300;
+  --sl-color-accent-low: #3a2f0c;
+  --sl-color-accent: #9a7a1f;
+  --sl-color-accent-high: #ffd663;
+  --sl-color-gray-6: #232428;
+  --panel: var(--sl-color-gray-6);
+  /* The top and bottom of the landing page */
+  --band: var(--sl-color-black);
+  --band-end: var(--panel);
+  --band-ink: #fff;
+  --button: var(--brand);
+  --button-ink: var(--brand-ink);
+  --button-hover: #ffe08a;
+}
+
+:root[data-theme="light"] {
+  --sl-color-accent-low: #fce5c2;
+  --sl-color-accent: #8a5200;
+  --sl-color-accent-high: #4f2f00;
+  --sl-color-gray-6: #efece8;
+  --sl-color-gray-7: #f8f6f3;
+  --panel: #f3f1ee;
+  --band: var(--brand);
+  --band-end: var(--band);
+  --band-ink: var(--brand-ink);
+  --button: var(--brand-ink);
+  --button-ink: #fff;
+  --button-hover: #4a2a06;
+}
+
+h1,
+h2,
+h3,
+.site-title {
+  font-family: var(--font-barlow), var(--__sl-font);
+}
+
+/* The logo's shield is white, so it needs something behind it on a white page */
+.site-title img {
+  background: var(--brand-ink);
+  border-radius: 0.4rem;
+  padding: 0.2rem;
+}
+
+@media (max-width: 23rem) {
+  .site-title {
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 50rem) {
+  /* Long values would make a table scroll sideways, which a keyboard can't do */
+  td code {
+    overflow-wrap: anywhere;
+  }
+
+  td:first-child code {
+    overflow-wrap: normal;
+  }
+
+  .sl-markdown-content :is(th, td) {
+    padding-inline: 0 0.8rem;
+  }
+
+  /* Wide enough for the longest default setting */
+  td:nth-child(2):not(:last-child) {
+    min-width: 7rem;
+  }
+}

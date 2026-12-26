@@ -115,6 +115,10 @@ async def test_the_prefix_changes_for_one_server(bot, manager):
     assert "`s!help`" in (await run(bot, manager, "s!help", server=other)).reply
 
 
+async def test_a_space_after_config_is_ignored(bot, manager):
+    assert "**Prefix:**" in (await run(bot, manager, "s!config ")).reply
+
+
 @pytest.mark.parametrize("prefix", ["a b", "`", "x" * 11, "a\u200bb"])
 async def test_unusable_prefixes_are_refused(bot, manager, prefix):
     message = await run(bot, manager, f"s!config prefix {prefix}")
@@ -145,6 +149,23 @@ async def test_channels_in_other_servers_are_not_found(bot, manager):
         assert message.reply == config_text.CHANNEL_NOT_FOUND
 
 
+@pytest.mark.parametrize("name", ["private", "<#{}>"])
+async def test_a_channel_the_bot_was_just_let_into_is_found(bot, manager, name):
+    channel_id = "P".ljust(26, "0")
+    channel = bot.state.parser.parse_channel(create_channel(channel_id, "private"))
+    await bot.dispatch(
+        stoat.ServerChannelCreateEvent(
+            shard=SimpleNamespace(state=bot.state),  # ty: ignore[invalid-argument-type]
+            channel=channel,
+        )
+    )
+
+    await run(bot, manager, f"s!config suggestions {name.format(channel_id)}")
+
+    (row,) = await get_rows(bot)
+    assert row.suggestions_channel_id == channel_id
+
+
 async def test_a_shared_channel_name_has_to_be_mentioned(bot, manager):
     channels = [create_channel(IDEAS, "ideas"), create_channel(RESULTS, "ideas")]
     add_server(bot, channels=channels)
@@ -155,10 +176,11 @@ async def test_a_shared_channel_name_has_to_be_mentioned(bot, manager):
 
 
 async def test_config_lists_missing_permissions_and_what_they_break(bot, manager):
+    missing = Permission.MANAGE_MESSAGES | Permission.USE_EXTERNAL_EMOJIS
     add_server(
         bot,
         roles={
-            "BOTS": create_role(2, allow=ALL_NEEDED & ~Permission.MANAGE_MESSAGES),
+            "BOTS": create_role(2, allow=ALL_NEEDED & ~missing),
             "MANAGERS": create_role(1, allow=MANAGE_SERVER),
         },
     )
@@ -168,7 +190,20 @@ async def test_config_lists_missing_permissions_and_what_they_break(bot, manager
 
     for reply in (saved, overview):
         assert "- **Manage Messages:** People can vote both ways" in reply
+        assert "- **Use External Emojis:** I can't post text" in reply
         assert "React" not in reply
+
+
+async def test_config_checks_what_notes_need_in_result_channels(bot, manager):
+    closed = {"BOTS": override(deny=Permission.READ_MESSAGE_HISTORY)}
+    results = create_channel(RESULTS, "results", role_permissions=closed)
+    add_server(bot, channels=[create_channel(IDEAS, "ideas"), results])
+
+    saved = (await run(bot, manager, "s!config approved results")).reply
+    overview = (await run(bot, manager, "s!config")).reply
+
+    assert "- **Read Message History:**" in saved
+    assert "- **Read Message History:**" in overview
 
 
 async def test_config_says_when_a_channel_is_gone(bot, manager):
@@ -269,6 +304,33 @@ async def test_two_managers_can_set_up_a_new_server_at_once(bot):
 
     (row,) = await get_rows(bot)
     assert (row.prefix, row.approved_channel_id) == ("?", RESULTS)
+
+
+async def test_a_change_made_while_loading_is_not_hidden_by_the_old_settings(bot):
+    changing = None
+
+    class SlowCache(MemoryConfigCache):
+        async def set(self, server_id, config):
+            nonlocal changing
+            if changing is None:
+                changing = asyncio.create_task(change())
+                await asyncio.wait({changing}, timeout=0.3)
+
+            await super().set(server_id, config)
+
+    cache = SlowCache()
+
+    async def change():
+        async with create_session(bot.engine) as session:
+            await ConfigService(session, cache).set_prefix(SERVER, "?")
+
+    async with create_session(bot.engine) as session:
+        service = ConfigService(session, cache)
+        await service.get(SERVER)
+        assert changing is not None
+        await changing
+
+        assert (await service.get(SERVER)).prefix == "?"
 
 
 async def test_changing_a_setting_only_moves_updated_at(bot):

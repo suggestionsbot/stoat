@@ -1,0 +1,11 @@
+---
+import Default from "@astrojs/starlight/components/Head.astro";
+import { Font } from "astro:assets";
+
+const preview = new URL("/preview.png", Astro.site);
+---
+
+<Default />
+<meta property="og:image" content={preview} />
+<meta property="og:image:alt" content="Suggestion cards with votes for and against" />
+<Font cssVariable="--font-barlow" preload />

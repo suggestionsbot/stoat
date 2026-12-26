@@ -3,7 +3,7 @@
 This is the design for a suggestions bot for [Stoat](https://stoat.chat) (formerly Revolt). Read it with `AGENTS.md`,
 which covers how to work in this repo. If the two disagree, stop and ask the maintainer.
 
-Steps 1 to 7 of the [Build order](#build-order) are built.
+All steps of the [Build order](#build-order) are built.
 
 ## Goals
 
@@ -100,6 +100,8 @@ If the member has a role that isn't in the cache, fetch the server first, as sto
 - `config` and `help` only need the first row, so managers can always use them to find and fix the problem. `config`
   also says what each missing permission breaks.
 - Being unable to delete the user's command message, or not having Bypass Slowmode, never stops a command.
+- Use External Emojis is only needed for suggestions, reasons and notes with emoji from other servers. `config` lists it when
+  it's missing, but no command checks it first.
 - Permissions can change after the check, so still handle Stoat refusing a request.
 
 ## Suggestions
@@ -330,13 +332,21 @@ All are environment variables.
 | `LOG_LEVEL` | No | `INFO`. Only affects stdout |
 | `OTEL_ENABLED` | No | `false` |
 
-With telemetry on, use OpenTelemetry's own standard variables for the rest.
+With telemetry on, use OpenTelemetry's own standard variables for the rest, such as `OTEL_EXPORTER_OTLP_ENDPOINT`.
 
 `.env.example` lists every setting with its default and a short comment. Update it whenever a setting changes, and never
 put a real secret in it.
 
 **Log levels:** with telemetry on, the bot's own logs (`bot.*`) always go to Grafana from debug up, whatever `LOG_LEVEL`
 is. Libraries only log from info up, to both places, as their debug logs are noisy and could include message content.
+
+**Log details:** everything logged during a command or event also says which one it was, with the server, channel, message
+and user IDs that Stoat gave, plus the suggestion and author IDs once known. On stdout they are at the end of the line. In
+Grafana each is its own field.
+
+**Traces and metrics:** each command, event and clean up run gets one span, one duration and, if it fails unexpectedly, a
+failure count. Spans say what type of error it was, but not its message, as that could hold what someone wrote. The full
+error is in the logs, which carry the same trace ID.
 
 ## Stack
 
@@ -351,7 +361,7 @@ These are all approved. Ask before adding anything else, including for settings.
 | IDs | fastnanoid |
 | Logs, traces, metrics and errors | Built in `logging`, and OpenTelemetry to Grafana Cloud |
 | Tools | uv, Ruff, ty and pytest with an async plugin |
-| Docs | Starlight, in `docs/`, built as a static site |
+| Website | Starlight, in `docs/`, built as a static site. The landing page is there too |
 
 PyPI's latest stoat.py is 1.2.1, from November 2025, which is why it comes from GitHub. The Docker build therefore needs
 Git, but the final image doesn't.
@@ -361,7 +371,10 @@ Git, but the final image doesn't.
 - **Licence:** AGPL-3.0, like v4. `help` links to the source code.
 - **CI on pull requests:** Ruff, ty, tests against a real Postgres, a vulnerability scan and a Docker build. Changes to
   `docs/` alone only build the docs.
-- **Release:** a tag on `main` builds, signs and publishes an x86 image to GitHub's registry. Docs publish from `main`.
+- **Release:** a tag on `main`, such as `v1.0.0`, runs the same checks again. If they pass, it builds, signs and publishes
+  an x86 image to GitHub's registry. It is signed with GitHub's attestations, so there is no key to look after. To check
+  an image, run
+  `gh attestation verify oci://ghcr.io/suggestionsbot/stoat:latest --repo suggestionsbot/stoat`.
 - **Docs hosting:** the site must also deploy from Cloudflare Pages without changes. Keep it fully static, with no server
   code or Cloudflare adapter, so Pages only needs `docs` as the root directory, the build command and `dist` as the
   output. Pin the Node version in `docs/`, as Pages reads it from there.
@@ -373,8 +386,8 @@ Git, but the final image doesn't.
 - **AI notice** for the README, docs and `help`: "This bot is an experiment in AI-assisted development. AI writes much of
   the code, and a human supervises it. Suggestions for Discord is a separate project."
 
-The bot needs these permissions: view channel, read message history, send messages, send embeds, react, manage messages and
-bypass slowmode.
+The bot needs these permissions: view channel, read message history, send messages, send embeds, react, manage messages,
+bypass slowmode and use external emojis.
 
 ## Build order
 
@@ -391,7 +404,7 @@ Each step is its own pull request. Stop for review after each one.
 5. **Resolving.** *Done when* tests cut it off after every step, run it again, and always end in the right place.
 6. **Notes, DMs and deleted messages.**
 7. **Data clean up.** The daily task that does the 30 day clean up.
-8. **Telemetry and release.** OpenTelemetry, signed images and the docs site's framework. The maintainer writes the docs.
+8. **Telemetry and release.** OpenTelemetry, signed images and the website, which has a landing page and the docs.
 
 Until the first release, keep a single migration and regenerate it as the tables change.
 
