@@ -3,7 +3,8 @@ title: Your data
 description: What the bot stores and when it deletes it.
 ---
 
-This covers what the bot's code stores. If someone else hosts the copy you use, they can see its database and logs.
+This covers every copy of the bot. Whoever hosts the copy you use can see its database and logs. If you use ours, see
+[the public bot](#the-public-bot) too.
 
 ## What it stores
 
@@ -34,3 +35,10 @@ Cards already posted in Stoat stay there after the bot is removed. Delete those 
 
 The bot also logs what it does, including IDs. Debug logs hold the names of people who run commands. Whoever hosts the bot
 decides how long to keep them, and can send them to a monitoring service, debug logs included.
+
+## The public bot
+
+The maintainer of this project runs the public bot, the one our invite links add. Its telemetry is on, so its logs go to
+Grafana Cloud. They include the debug logs, with the names of people who run commands. Logs are kept for 14 days.
+
+If you have a question about your data, [get in touch](/support/).
