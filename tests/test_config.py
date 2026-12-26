@@ -145,6 +145,23 @@ async def test_channels_in_other_servers_are_not_found(bot, manager):
         assert message.reply == config_text.CHANNEL_NOT_FOUND
 
 
+@pytest.mark.parametrize("name", ["private", "<#{}>"])
+async def test_a_channel_the_bot_was_just_let_into_is_found(bot, manager, name):
+    channel_id = "P".ljust(26, "0")
+    channel = bot.state.parser.parse_channel(create_channel(channel_id, "private"))
+    await bot.dispatch(
+        stoat.ServerChannelCreateEvent(
+            shard=SimpleNamespace(state=bot.state),  # ty: ignore[invalid-argument-type]
+            channel=channel,
+        )
+    )
+
+    await run(bot, manager, f"s!config suggestions {name.format(channel_id)}")
+
+    (row,) = await get_rows(bot)
+    assert row.suggestions_channel_id == channel_id
+
+
 async def test_a_shared_channel_name_has_to_be_mentioned(bot, manager):
     channels = [create_channel(IDEAS, "ideas"), create_channel(RESULTS, "ideas")]
     add_server(bot, channels=channels)

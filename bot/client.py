@@ -109,6 +109,16 @@ class SuggestionsBot(commands.Bot):
                 server_id=event.server_id,
             )
 
+    async def on_server_channel_create(
+        self, event: stoat.ServerChannelCreateEvent, /
+    ) -> None:
+        # Stoat also sends this when the bot is let into a channel. stoat.py then leaves
+        # it out of the server's list, so config couldn't find it
+        channel = event.channel
+        server = channel.get_server()
+        if server is not None and channel.id not in server.channel_ids:
+            server.channel_ids.append(channel.id)
+
     async def clean_up_daily(self) -> None:
         while True:
             try:
