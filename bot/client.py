@@ -30,7 +30,7 @@ from bot.platform.messages import REQUEST_ERRORS
 from bot.services.config import ConfigService
 from bot.services.votes import VOTE_EMOJI
 from bot.settings import Settings
-from bot.telemetry import record_failure, track
+from bot.telemetry import record_failure, rename, track
 from bot.text import errors as error_text
 
 log = logging.getLogger(__name__)
@@ -288,6 +288,9 @@ class SuggestionsBot(commands.Bot):
 
 
 def log_command(context: commands.Context) -> bool:
+    if context.command is not None:
+        rename(context.command.qualified_name)
+
     author = context.author
     _, server_id = context.message.get_server()
     log.debug(

@@ -1,4 +1,6 @@
+import asyncio
 import gzip
+import logging
 import os
 import subprocess
 import sys
@@ -20,7 +22,7 @@ from bot.services.config import ConfigService
 from bot.services.resolving import ResolveService
 from bot.services.suggestions import SuggestionService
 from bot.services.votes import DOWN, UP, VoteService
-from tests.servers import SERVER, run
+from tests.servers import IDEAS, SERVER, run
 from tests.suggestions import change_rows, get_row, vote
 
 PROGRAM = """
@@ -148,7 +150,7 @@ async def test_commands_become_spans_without_what_people_wrote(
     assert "Sam" not in worked.to_json()
 
 
-async def test_failures_and_durations_use_the_same_name(bot, manager, monkeypatch):
+async def test_subcommands_are_recorded_by_name(bot, manager, spans, monkeypatch):
     names = []
     metric = SimpleNamespace(
         add=lambda amount, labels: names.append(labels["handler"]),
@@ -160,7 +162,32 @@ async def test_failures_and_durations_use_the_same_name(bot, manager, monkeypatc
 
     await run(bot, manager, "s!config prefix ?")
 
-    assert names == ["config", "config"]
+    assert names == ["config prefix", "config prefix"]
+    (span,) = spans.get_finished_spans()
+    assert span.name == "config prefix"
+
+
+async def test_refused_commands_say_why(bot, member, platform, caplog):
+    caplog.set_level(logging.DEBUG, "bot")
+    await run(bot, member, "s!suggest Secret frogs")
+    await run(bot, member, "s!suggest Secret frogs")
+
+    assert "Refused suggest: Ahh man so fast!" in caplog.text
+    assert "Secret" not in caplog.text
+
+
+async def test_only_deletions_of_pending_suggestions_are_recorded(bot, staff, spans):
+    for message_id in ("CHAT", "CARD 1", "CARD 1"):
+        event = SimpleNamespace(channel_id=IDEAS, message_id=message_id)
+        await asyncio.create_task(bot.on_message_delete(event))
+
+    (span,) = spans.get_finished_spans()
+    assert span.attributes["message_id"] == "CARD 1"
+
+    spans.clear()
+    await bot.on_channel_delete(SimpleNamespace(channel_id=IDEAS))
+    await asyncio.wait(bot.command_tasks)
+    assert spans.get_finished_spans() == ()
 
 
 async def test_votes_are_recorded_but_other_reactions_are_not(

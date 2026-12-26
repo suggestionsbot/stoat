@@ -90,9 +90,19 @@ def track(name: str, **ids: str) -> Generator[None]:
             if details:
                 # A span that never ends is never sent
                 span.end()
-                DURATION.record(time.perf_counter() - started, {"handler": name})
+                DURATION.record(
+                    time.perf_counter() - started, {"handler": details["handler"]}
+                )
 
             LOG_DETAILS.reset(token)
+
+
+def rename(name: str) -> None:
+    """Use a subcommand's own name, once stoat.py has worked out which one it is."""
+    trace.get_current_span().update_name(name)
+    details = LOG_DETAILS.get()
+    if details is not None:
+        details["handler"] = name
 
 
 def add_ids(**ids: str) -> None:
