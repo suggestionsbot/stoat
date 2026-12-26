@@ -115,6 +115,10 @@ async def test_the_prefix_changes_for_one_server(bot, manager):
     assert "`s!help`" in (await run(bot, manager, "s!help", server=other)).reply
 
 
+async def test_a_space_after_config_is_ignored(bot, manager):
+    assert "**Prefix:**" in (await run(bot, manager, "s!config ")).reply
+
+
 @pytest.mark.parametrize("prefix", ["a b", "`", "x" * 11, "a\u200bb"])
 async def test_unusable_prefixes_are_refused(bot, manager, prefix):
     message = await run(bot, manager, f"s!config prefix {prefix}")
