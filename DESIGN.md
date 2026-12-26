@@ -3,7 +3,7 @@
 This is the design for a suggestions bot for [Stoat](https://stoat.chat) (formerly Revolt). Read it with `AGENTS.md`,
 which covers how to work in this repo. If the two disagree, stop and ask the maintainer.
 
-All steps of the [Build order](#build-order) are built. The maintainer still has the docs to write.
+All steps of the [Build order](#build-order) are built.
 
 ## Goals
 
@@ -359,7 +359,7 @@ These are all approved. Ask before adding anything else, including for settings.
 | IDs | fastnanoid |
 | Logs, traces, metrics and errors | Built in `logging`, and OpenTelemetry to Grafana Cloud |
 | Tools | uv, Ruff, ty and pytest with an async plugin |
-| Docs | Starlight, in `docs/`, built as a static site |
+| Website | Starlight, in `docs/`, built as a static site. The landing page is there too |
 
 PyPI's latest stoat.py is 1.2.1, from November 2025, which is why it comes from GitHub. The Docker build therefore needs
 Git, but the final image doesn't.
@@ -401,7 +401,7 @@ Each step is its own pull request. Stop for review after each one.
 5. **Resolving.** *Done when* tests cut it off after every step, run it again, and always end in the right place.
 6. **Notes, DMs and deleted messages.**
 7. **Data clean up.** The daily task that does the 30 day clean up.
-8. **Telemetry and release.** OpenTelemetry, signed images and the docs site's framework. The maintainer writes the docs.
+8. **Telemetry and release.** OpenTelemetry, signed images and the website, which has a landing page and the docs.
 
 Until the first release, keep a single migration and regenerate it as the tables change.
 

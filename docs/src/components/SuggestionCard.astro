@@ -1,0 +1,258 @@
+---
+import { Image } from "astro:assets";
+import logo from "../assets/logo.png";
+---
+
+<section class="demo not-content" aria-label="An example suggestion you can try" data-state="pending">
+  <div class="message">
+    <div class="avatar"><Image src={logo} alt="" width={40} height={40} /></div>
+    <div class="body">
+      <div class="name">Suggestions <span>Bot</span></div>
+      <div class="card">
+        <strong class="title">Suggestion ID: k4t9-x2mw</strong>
+        <dl>
+          <dt>Submitter</dt>
+          <dd>Robin (<span class="mention">@Robin</span>)</dd>
+          <dt>Status</dt>
+          <dd data-status aria-live="polite">Pending | Created 2 hours ago</dd>
+          <div data-result hidden>
+            <dt>Resolved By</dt>
+            <dd>You (<span class="mention">@You</span>)</dd>
+            <dt>Results</dt>
+            <dd data-totals></dd>
+          </div>
+          <dt>Suggestion</dt>
+          <dd>Add a book club channel, so people can share what they're reading.</dd>
+        </dl>
+      </div>
+      <div class="votes">
+        <button type="button" data-vote="up" aria-pressed="false" aria-label="Vote for">
+          👍 <span>14</span>
+        </button>
+        <button type="button" data-vote="down" aria-pressed="false" aria-label="Vote against">
+          👎 <span>3</span>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="staff">
+    <span data-hint>Try it: vote, then decide as staff.</span>
+    <div>
+      <button type="button" data-decide="approved">Approve</button>
+      <button type="button" data-decide="rejected">Reject</button>
+      <button type="button" data-reset hidden>Start again</button>
+    </div>
+  </div>
+</section>
+
+<script>
+  for (const demo of document.querySelectorAll<HTMLElement>(".demo")) {
+    const find = <T extends HTMLElement>(selector: string) => demo.querySelector<T>(selector)!;
+    const votes = [...demo.querySelectorAll<HTMLButtonElement>("[data-vote]")];
+    const decisions = [...demo.querySelectorAll<HTMLButtonElement>("[data-decide]")];
+    const others = { up: 14, down: 3 };
+    let mine: string | undefined;
+
+    const count = (vote: "up" | "down") => others[vote] + (mine === vote ? 1 : 0);
+
+    const show = (state: string) => {
+      const isPending = state === "pending";
+      const [up, down] = [count("up"), count("down")];
+      demo.dataset.state = state;
+      find("[data-status]").textContent = isPending
+        ? "Pending | Created 2 hours ago"
+        : `${state[0].toUpperCase()}${state.slice(1)} | Created 2 hours ago | Resolved just now`;
+      find("[data-result]").hidden = isPending;
+      find("[data-totals]").textContent =
+        `👍: ${up}\n👎: ${down}\nApproval: ${Math.round((100 * up) / (up + down))}%`;
+      find("[data-hint]").textContent = isPending
+        ? "Try it: vote, then decide as staff."
+        : "Robin gets a DM with the result.";
+      for (const button of votes) {
+        const vote = button.dataset.vote as "up" | "down";
+        button.setAttribute("aria-pressed", String(mine === vote));
+        button.querySelector("span")!.textContent = String(count(vote));
+      }
+
+      find(".votes").hidden = !isPending;
+      for (const button of decisions) button.hidden = !isPending;
+      find("[data-reset]").hidden = isPending;
+    };
+
+    for (const button of votes) {
+      button.addEventListener("click", () => {
+        const { vote } = button.dataset;
+        mine = mine === vote ? undefined : vote;
+        show("pending");
+      });
+    }
+
+    for (const button of decisions) {
+      button.addEventListener("click", () => {
+        show(button.dataset.decide!);
+        find("[data-reset]").focus();
+      });
+    }
+
+    find("[data-reset]").addEventListener("click", () => {
+      mine = undefined;
+      show("pending");
+      decisions[0].focus();
+    });
+  }
+</script>
+
+<style>
+  .demo {
+    --state: #ffd663;
+    overflow: hidden;
+    color: #e8e6e3;
+    background: #1d1c1b;
+    border-radius: 1rem;
+    box-shadow: 0 1.5rem 3rem -1rem #2413008c;
+    font-size: 0.95rem;
+    line-height: 1.45;
+  }
+
+  .demo[data-state="approved"] {
+    --state: #00e640;
+  }
+
+  .demo[data-state="rejected"] {
+    --state: #cf000f;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  .message {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    gap: 0.85rem;
+    padding: 1.25rem;
+  }
+
+  .avatar {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    background: #3a3431;
+    border-radius: 50%;
+  }
+
+  .avatar :global(img) {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .name {
+    margin-bottom: 0.4rem;
+    color: var(--brand);
+    font-weight: 600;
+  }
+
+  .name span {
+    margin-left: 0.3rem;
+    padding: 0.1rem 0.4rem;
+    color: #e8e6e3;
+    background: #4a4440;
+    border-radius: 0.3rem;
+    font-size: 0.75rem;
+  }
+
+  .card {
+    padding: 0.9rem 1.1rem 1.1rem;
+    background: #2a2827;
+    border-left: 0.3rem solid var(--state);
+    border-radius: 0.5rem;
+  }
+
+  .title {
+    font-size: 1.05rem;
+  }
+
+  dl,
+  dd {
+    margin: 0;
+  }
+
+  dt {
+    margin-top: 0.7rem;
+    font-weight: 700;
+  }
+
+  dd {
+    white-space: pre-line;
+  }
+
+  .mention {
+    color: #ffc874;
+  }
+
+  button {
+    min-height: 2.75rem;
+    padding: 0.4rem 0.9rem;
+    color: inherit;
+    background: #3a3735;
+    border: 2px solid transparent;
+    border-radius: 0.6rem;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: #4a4643;
+  }
+
+  button:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+  }
+
+  button[aria-pressed="true"] {
+    background: #5a3d12;
+    border-color: var(--brand);
+  }
+
+  .votes,
+  .staff div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .votes {
+    margin-top: 0.6rem;
+  }
+
+  .staff {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.9rem 1.25rem;
+    background: #121110;
+  }
+
+  [data-decide="approved"] {
+    color: #04210c;
+    background: #3ddc6b;
+  }
+
+  [data-decide="approved"]:hover {
+    background: #6be88f;
+  }
+
+  [data-decide="rejected"] {
+    color: #fff;
+    background: #b3111d;
+  }
+
+  [data-decide="rejected"]:hover {
+    background: #cf1f2c;
+  }
+</style>

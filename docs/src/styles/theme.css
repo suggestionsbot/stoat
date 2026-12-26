@@ -1,0 +1,29 @@
+:root {
+  --brand: #e39a2d;
+  --brand-ink: #241300;
+  --sl-color-accent-low: #3d2605;
+  --sl-color-accent: #b87310;
+  --sl-color-accent-high: #ffc874;
+  --panel: #232428;
+}
+
+:root[data-theme="light"] {
+  --sl-color-accent-low: #fce5c2;
+  --sl-color-accent: #8a5200;
+  --sl-color-accent-high: #4f2f00;
+  --panel: #f3f1ee;
+}
+
+h1,
+h2,
+h3,
+.site-title {
+  font-family: var(--font-barlow), var(--__sl-font);
+}
+
+/* The logo's shield is white, so it needs something behind it on a white page */
+.site-title img {
+  background: var(--brand-ink);
+  border-radius: 0.4rem;
+  padding: 0.2rem;
+}

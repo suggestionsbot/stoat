@@ -1,0 +1,191 @@
+---
+import { Code, LinkButton } from "@astrojs/starlight/components";
+
+const steps = [
+  {
+    command: "s!suggest Add a book club channel",
+    title: "Someone suggests",
+    text: "The bot posts their idea as a card in the channel you picked.",
+  },
+  {
+    command: "👍 or 👎",
+    title: "Everyone votes",
+    text: "One tap to vote. Voting the other way moves your vote, so nobody counts twice.",
+  },
+  {
+    command: "s!approve Great idea",
+    title: "Staff decide",
+    text: "Reply to the card with a decision. It shows the final count and the reason, and the author gets a DM.",
+  },
+];
+
+const features = [
+  ["A home for each result", "Move approved and rejected suggestions to their own channels, or leave them where they are."],
+  ["Notes from staff", "Tell people an idea is planned, or ask for more detail, without closing the vote."],
+  ["No copying IDs", "Staff can reply to a card instead of typing its ID."],
+  ["Setup that checks itself", "One command shows your settings, any permission the bot is missing and what won't work without it."],
+  ["Uses the roles you have", "Manage Messages makes someone staff. Manage Server lets them change the settings."],
+  ["Doesn't keep data forever", "Remove the bot and it deletes your server's data after 30 days."],
+];
+
+const install = `git clone https://github.com/suggestionsbot/stoat.git
+cd stoat
+cp .env.example .env
+# Add your bot token to .env, then:
+docker compose up -d --build`;
+---
+
+<div class="landing not-content">
+  <section>
+    <h2>From idea to answer in three steps</h2>
+    <ol class="steps">
+      {
+        steps.map(({ command, title, text }) => (
+          <li>
+            <code>{command}</code>
+            <h3>{title}</h3>
+            <p>{text}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="field">
+    <h2>What you get</h2>
+    <dl class="features">
+      {
+        features.map(([title, text]) => (
+          <div>
+            <dt>{title}</dt>
+            <dd>{text}</dd>
+          </div>
+        ))
+      }
+    </dl>
+  </section>
+
+  <section class="host">
+    <div>
+      <h2>Run your own copy</h2>
+      <p>
+        The bot is open source under the AGPL-3.0. Docker Compose starts it with its database, on stoat.chat or on your
+        own Stoat instance. It sends no telemetry unless you turn it on.
+      </p>
+      <LinkButton href="/hosting/install/" variant="secondary">Read the hosting guide</LinkButton>
+    </div>
+    <Code code={install} lang="sh" />
+  </section>
+
+  <section class="notice">
+    <h2>Built with AI, and open about it</h2>
+    <p>
+      This bot is an experiment in AI-assisted development. AI writes much of the code, and a human supervises it.
+      Suggestions for Discord is a separate project.
+    </p>
+    <p>
+      <a href="https://github.com/suggestionsbot/stoat">Read the source</a>
+      <a href="/data/">See what it stores</a>
+      <a href="/support/">Get help</a>
+    </p>
+  </section>
+</div>
+
+<style>
+  section {
+    padding-block: clamp(2.5rem, 6vw, 4.5rem);
+  }
+
+  h2 {
+    max-width: 24ch;
+    color: var(--sl-color-white);
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  p,
+  dd {
+    margin: 0;
+    line-height: 1.6;
+  }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 2.5rem;
+    margin: 2rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .steps code {
+    display: block;
+    padding: 0.85rem 1rem;
+    color: var(--sl-color-white);
+    background: var(--panel);
+    border-radius: 0.2rem 0.9rem 0.9rem;
+    overflow-wrap: anywhere;
+  }
+
+  h3 {
+    margin: 1.1rem 0 0.3rem;
+    color: var(--sl-color-white);
+    font-size: 1.4rem;
+    font-weight: 700;
+  }
+
+  .field {
+    background: var(--panel);
+    box-shadow: 0 0 0 100vmax var(--panel);
+    clip-path: inset(0 -100vmax);
+  }
+
+  .features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 2rem 3rem;
+    margin: 2rem 0 0;
+  }
+
+  dt {
+    margin-bottom: 0.25rem;
+    color: var(--sl-color-white);
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+
+  .host {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+    align-items: center;
+  }
+
+  .host p {
+    margin-block: 1rem 1.5rem;
+  }
+
+  .notice {
+    border-top: 1px solid var(--sl-color-gray-5);
+  }
+
+  .notice p {
+    margin-top: 1rem;
+    max-width: 44rem;
+  }
+
+  .notice a {
+    display: inline-block;
+    margin-right: 1.5rem;
+    padding-block: 0.4rem;
+    color: var(--sl-color-text-accent);
+  }
+
+  @media (min-width: 60rem) {
+    .host {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      gap: 4rem;
+    }
+  }
+</style>
