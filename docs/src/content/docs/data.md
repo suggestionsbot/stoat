@@ -41,4 +41,4 @@ decides how long to keep them, and can send them to a monitoring service, debug 
 The maintainer of this project runs the public bot, the one our invite links add. Its telemetry is on, so its logs go to
 Grafana Cloud. They include the debug logs, with the names of people who run commands. Logs are kept for 14 days.
 
-If you have a question about your data, [get in touch](/support/).
+To ask about your data or have it deleted, [contact us on Discord](https://suggestions.gg/contact).
