@@ -26,6 +26,7 @@ export default defineConfig({
       components: {
         Head: "./src/components/Head.astro",
         Hero: "./src/components/Hero.astro",
+        SocialIcons: "./src/components/SocialIcons.astro",
       },
       editLink: { baseUrl: `${repo}/edit/main/docs/` },
       social: [{ icon: "github", label: "GitHub", href: repo }],
