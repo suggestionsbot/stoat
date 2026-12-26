@@ -1,8 +1,8 @@
 """create tables
 
-Revision ID: 23d6922bcdc6
+Revision ID: 45dda4058298
 Revises:
-Create Date: 2026-12-26 10:22:35.518610
+Create Date: 2026-12-26 11:12:07.621400
 """
 
 from collections.abc import Sequence
@@ -10,7 +10,7 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "23d6922bcdc6"
+revision: str = "45dda4058298"
 down_revision: str | Sequence[str] | None = None
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
@@ -65,8 +65,19 @@ def upgrade() -> None:
         sa.Column("state", sa.Text(), nullable=False),
         sa.Column("channel_id", sa.Text(), nullable=False),
         sa.Column("message_id", sa.Text(), nullable=True),
+        sa.Column("claimed_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("reason", sa.Text(), nullable=True),
+        sa.Column("resolved_by_id", sa.Text(), nullable=True),
+        sa.Column("resolved_by_name", sa.Text(), nullable=True),
+        sa.Column("up_votes", sa.Integer(), nullable=True),
+        sa.Column("down_votes", sa.Integer(), nullable=True),
+        sa.Column("result_channel_id", sa.Text(), nullable=True),
+        sa.Column("result_message_id", sa.Text(), nullable=True),
+        sa.Column("finished_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("message_id"),
+        sa.UniqueConstraint("result_message_id"),
         sa.UniqueConstraint("sID"),
     )
     op.create_index(

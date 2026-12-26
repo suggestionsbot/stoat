@@ -7,7 +7,7 @@ import stoat
 
 from bot.platform import messages
 from bot.platform.errors import ForbiddenError, MissingError, PlatformError
-from bot.platform.messages import Platform
+from bot.platform.messages import Card, Platform
 
 
 def create_error(error_type, status):
@@ -21,7 +21,7 @@ def create_platform(**methods):
 
 async def post(send_message):
     return await create_platform(send_message=send_message).post_card(
-        "CHANNEL", "Title", "Hi <@USER>", colour="#FFD663", vote_emoji=("👍", "👎")
+        "CHANNEL", Card("Title", "Hi <@USER>", "#FFD663"), vote_emoji=("👍", "👎")
     )
 
 
@@ -61,10 +61,22 @@ async def test_stoat_errors_become_ours(error, expected):
 
 
 async def test_posting_gives_up_when_stoat_is_too_slow(monkeypatch):
-    monkeypatch.setattr(messages, "POST_TIMEOUT", 0.01)
+    monkeypatch.setattr(messages, "REQUEST_TIMEOUT", 0.01)
 
     async def never_answer(*args, **kwargs):
         await asyncio.Event().wait()
 
     with pytest.raises(PlatformError):
         await post(never_answer)
+
+
+async def test_votes_are_counted_without_the_bots_own():
+    reactions = {"👍": ("BOT", "A", "B"), "👎": ("A",)}
+    message = SimpleNamespace(author_id="BOT", reactions=reactions)
+    platform = create_platform(get_message=AsyncMock(return_value=message))
+
+    assert await platform.count_votes("CHANNEL", "MESSAGE", ("👍", "👎", "🐸")) == [
+        2,
+        1,
+        0,
+    ]

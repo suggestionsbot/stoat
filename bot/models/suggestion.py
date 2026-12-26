@@ -1,6 +1,7 @@
+from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import Index, Text
+from sqlalchemy import DateTime, Index, Text
 from sqlmodel import Field
 
 from bot.models.timestamps import Timestamps
@@ -27,3 +28,14 @@ class Suggestion(Timestamps, table=True):
     state: str = Field(default=SuggestionState.PENDING, sa_type=Text)
     channel_id: str = Field(sa_type=Text)
     message_id: str | None = Field(default=None, sa_type=Text, unique=True)
+
+    claimed_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    reason: str | None = Field(default=None, sa_type=Text)
+    resolved_by_id: str | None = Field(default=None, sa_type=Text)
+    resolved_by_name: str | None = Field(default=None, sa_type=Text)
+    up_votes: int | None = None
+    down_votes: int | None = None
+    result_channel_id: str | None = Field(default=None, sa_type=Text)
+    result_message_id: str | None = Field(default=None, sa_type=Text, unique=True)
+    finished_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    deleted_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))

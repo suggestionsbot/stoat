@@ -1,18 +1,13 @@
 import asyncio
 import logging
-from collections import defaultdict
 from datetime import timedelta
-from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import func, update
-from sqlmodel import select
+from sqlalchemy import func
 
-from bot import container
 from bot.cache.config import CachedConfig
 from bot.commands.permissions import Permission
-from bot.database import create_session
-from bot.models import Suggestion, SuggestionState
+from bot.models import SuggestionState
 from bot.platform.errors import ForbiddenError, MissingError, PlatformError
 from bot.services import suggestions as suggestion_service
 from bot.services.votes import DOWN, UP, VOTE_EMOJI
@@ -27,66 +22,7 @@ from tests.servers import (
     create_role,
     run,
 )
-
-
-class FakePlatform:
-    """Keeps reactions in the same way Stoat does."""
-
-    def __init__(self):
-        self.cards = []
-        self.reactions = defaultdict(set)
-        self.error = None
-
-    async def post_card(self, channel_id, title, description, *, colour, vote_emoji):
-        await asyncio.sleep(0)
-        if self.error is not None:
-            raise self.error
-
-        card = SimpleNamespace(
-            channel_id=channel_id, title=title, text=description, emoji=vote_emoji
-        )
-        self.cards.append(card)
-        return f"CARD {len(self.cards)}"
-
-    async def remove_vote(self, channel_id, message_id, user_id, emoji):
-        if self.error is not None:
-            raise self.error
-
-        voters = self.reactions[message_id, emoji]
-        if user_id not in voters:
-            raise MissingError
-
-        voters.remove(user_id)
-
-
-@pytest.fixture
-def platform(monkeypatch):
-    platform = FakePlatform()
-    monkeypatch.setattr(container, "Platform", lambda http: platform)
-    return platform
-
-
-@pytest.fixture
-async def member(bot, server, platform):
-    await bot.cache.set(SERVER, CachedConfig(suggestions_channel_id=IDEAS))
-    return add_member(bot, "MEMBER", [])
-
-
-async def get_rows(bot):
-    async with create_session(bot.engine) as session:
-        return (await session.exec(select(Suggestion))).all()
-
-
-async def change_rows(bot, **values):
-    async with create_session(bot.engine) as session:
-        await session.exec(update(Suggestion).values(**values))
-        await session.commit()
-
-
-async def vote(bot, platform, user_id, emoji, message_id="CARD 1"):
-    platform.reactions[message_id, emoji].add(user_id)
-    event = SimpleNamespace(message_id=message_id, user_id=user_id, emoji=emoji)
-    await asyncio.create_task(bot.on_message_react(event))
+from tests.suggestions import change_rows, get_rows, vote
 
 
 async def test_suggesting_posts_a_card_and_links_to_it(bot, member, platform, caplog):
@@ -95,7 +31,7 @@ async def test_suggesting_posts_a_card_and_links_to_it(bot, member, platform, ca
     message = await run(bot, member, "s!suggest More **frogs**\nplease")
 
     (row,) = await get_rows(bot)
-    (card,) = platform.cards
+    (card,) = platform.cards.values()
     assert (card.channel_id, card.emoji) == (IDEAS, VOTE_EMOJI)
     assert card.title == f"Suggestion ID: {row.sID}"
     assert card.text.startswith("**Submitter**\nSam (<@MEMBER>)\n\n**Status**\nPending")
@@ -145,7 +81,7 @@ async def test_missing_permissions_are_named_before_anything_is_saved(
     names = [str(lost.name)]
     refusal = error_text.describe_needed_permissions(IDEAS, names)
     assert (message.reply == refusal) is is_refused
-    assert (platform.cards == []) is is_refused
+    assert (platform.cards == {}) is is_refused
     assert (await get_rows(bot) == []) is is_refused
 
 
@@ -154,11 +90,11 @@ async def test_images_and_long_suggestions_are_refused(bot, member, platform):
     assert message.reply == suggestion_text.NO_IMAGES
 
     message = await run(bot, member, "s!suggest " + "é" * 501)
-    assert message.reply == suggestion_text.describe_too_long(2)
+    assert message.reply == suggestion_text.describe_too_long("suggestion", 2)
 
     # The space added to a link counts
     message = await run(bot, member, "s!suggest [a](b)" + "x" * 995)
-    assert message.reply == suggestion_text.describe_too_long(2)
+    assert message.reply == suggestion_text.describe_too_long("suggestion", 2)
     assert await get_rows(bot) == []
 
     await run(bot, member, "s!suggest " + "é" * 500)

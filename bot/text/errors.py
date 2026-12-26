@@ -9,6 +9,7 @@ MISSING_SEND_EMBEDS = (
 )
 
 SERVER_ONLY = "This command only works in a server."
+STAFF_ONLY = "You need the **Manage Messages** permission to use this command."
 MANAGERS_ONLY = "You need the **Manage Server** permission to use this command."
 CANNOT_ANSWER = (
     "I need the **View Channel** and **Send Messages** permissions in this channel. "

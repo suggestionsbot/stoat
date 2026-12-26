@@ -1,22 +1,28 @@
 import math
+from collections.abc import Sequence
 from datetime import timedelta
 from typing import Final
 
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from bot.errors import ExpectedError
 from bot.ids import generate_id
-from bot.models import Suggestion
+from bot.models import Suggestion, SuggestionState
 from bot.platform.errors import ForbiddenError, MissingError, PlatformError
-from bot.platform.messages import Platform
+from bot.platform.messages import Card, Platform
 from bot.services.votes import VOTE_EMOJI
+from bot.text import resolving as resolving_text
 from bot.text import suggestions as suggestion_text
 
 COOLDOWN: Final = timedelta(seconds=60)
-PENDING_COLOUR: Final = "#FFD663"
+COLOURS: Final[dict[str, str]] = {
+    SuggestionState.PENDING: "#FFD663",
+    SuggestionState.APPROVED: "#00E640",
+    SuggestionState.REJECTED: "#CF000F",
+}
 
 
 class SuggestionService:
@@ -33,13 +39,7 @@ class SuggestionService:
         author_name: str,
         text: str,
     ) -> Suggestion:
-        # Postgres can't store null characters
-        text = text.replace("\0", "").strip()
-        size = len(suggestion_text.show_link_addresses(text).encode())
-        if size > suggestion_text.MAX_SUGGESTION_BYTES:
-            excess = size - suggestion_text.MAX_SUGGESTION_BYTES
-            raise ExpectedError(suggestion_text.describe_too_long(excess))
-
+        text = check_length(text, suggestion_text.MAX_SUGGESTION_BYTES, "suggestion")
         async with self.session.begin():
             await self.check_cooldown(server_id, author_id)
             suggestion = await self.create(
@@ -51,7 +51,9 @@ class SuggestionService:
             )
 
         try:
-            message_id = await self.post(suggestion)
+            message_id = await self.platform.post_card(
+                channel_id, create_card(suggestion), vote_emoji=VOTE_EMOJI
+            )
 
         except PlatformError as error:
             async with self.session.begin():
@@ -63,6 +65,40 @@ class SuggestionService:
             suggestion.message_id = message_id
 
         return suggestion
+
+    async def find(
+        self, server_id: str, text: str, replied_to: Sequence[str]
+    ) -> tuple[Suggestion, str]:
+        """Find what a staff command is about, from its first word or a reply to a card.
+
+        Returns the suggestion and the rest of the text, such as the reason.
+        """
+        first_word, rest = ([*text.split(maxsplit=1), "", ""])[:2]
+        suggestion_id = first_word.lower()
+        query = select(Suggestion).where(
+            Suggestion.server_id == server_id,
+            or_(
+                col(Suggestion.sID) == suggestion_id,
+                col(Suggestion.message_id).in_(replied_to),
+                col(Suggestion.result_message_id).in_(replied_to),
+            ),
+        )
+        async with self.session.begin():
+            found = (await self.session.exec(query)).all()
+
+        if not found:
+            raise ExpectedError(resolving_text.NOT_FOUND)
+
+        if len(found) > 1:
+            is_named = any(each.sID == suggestion_id for each in found)
+            raise ExpectedError(
+                resolving_text.DIFFERENT_CARD
+                if is_named
+                else resolving_text.SEVERAL_CARDS
+            )
+
+        # Ordinary words such as "long-term" look like an ID too, so compare them
+        return found[0], rest if found[0].sID == suggestion_id else text
 
     async def check_cooldown(self, server_id: str, author_id: str) -> None:
         # Makes a second suggestion sent at the same moment wait for the first
@@ -92,20 +128,24 @@ class SuggestionService:
             if suggestion is not None:
                 return suggestion
 
-    async def post(self, suggestion: Suggestion) -> str:
-        return await self.platform.post_card(
-            suggestion.channel_id,
-            suggestion_text.describe_card_title(suggestion.sID),
-            suggestion_text.describe_card(
-                author_id=suggestion.author_id,
-                author_name=suggestion.author_name,
-                state=suggestion.state,
-                created_at=suggestion.created_at,
-                text=suggestion.text,
-            ),
-            colour=PENDING_COLOUR,
-            vote_emoji=VOTE_EMOJI,
-        )
+
+def create_card(suggestion: Suggestion) -> Card:
+    return Card(
+        title=suggestion_text.describe_card_title(suggestion.sID),
+        description=suggestion_text.describe_card(suggestion),
+        colour=COLOURS[suggestion.state],
+    )
+
+
+def check_length(text: str, limit: int, what: str) -> str:
+    """Return the text ready to save, or refuse it if it won't fit on the card."""
+    # Postgres can't store null characters
+    text = text.replace("\0", "").strip()
+    excess = len(suggestion_text.show_link_addresses(text).encode()) - limit
+    if excess > 0:
+        raise ExpectedError(suggestion_text.describe_too_long(what, excess))
+
+    return text
 
 
 def describe_failure(error: PlatformError) -> str:

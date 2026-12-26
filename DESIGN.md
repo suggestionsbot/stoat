@@ -3,7 +3,7 @@
 This is the design for a suggestions bot for [Stoat](https://stoat.chat) (formerly Revolt). Read it with `AGENTS.md`,
 which covers how to work in this repo. If the two disagree, stop and ask the maintainer.
 
-Steps 1 to 4 of the [Build order](#build-order) are built.
+Steps 1 to 5 of the [Build order](#build-order) are built.
 
 ## Goals
 
@@ -89,7 +89,7 @@ If the member has a role that isn't in the cache, fetch the server first, as sto
 |---|---|
 | All | View channel and send messages, in the channel the command was used in |
 | `suggest` | View channel, read message history, send messages, send embeds, react and manage messages, in the suggestions channel |
-| `approve`, `reject` | View channel, read message history and manage messages, in the card's channel. View channel, send messages and send embeds, in the result channel if one is set |
+| `approve`, `reject` | View channel, read message history and manage messages, in the card's channel. View channel, send messages and send embeds, in the result channel if one is set, or in the card's channel if not |
 | `note`, `removenote` | View channel and read message history, in the current card's channel |
 
 - If something is missing, say which permission, in which channel, and that staff need to fix it. If the bot can't send
@@ -153,9 +153,9 @@ A card holds everything in one message, so it all shares Stoat's 2,000 bytes:
 | Part | Limit in UTF-8 bytes |
 |---|---|
 | Suggestion | 1,000 |
-| Reason | 300 |
-| Note | 300 |
-| Everything else on the card, including up to three names | 400 |
+| Reason | 250 |
+| Note | 250 |
+| Everything else on the card, including up to three names | 500 |
 
 Shorten each name to 40 bytes once escaped. Measure after links have been expanded. Tell the user how far over they are
 rather than cutting text off. Keep the limits in one place, as self-hosted instances can set a different total.
@@ -179,24 +179,26 @@ the message up by its indexed ID.
 
 ## Resolving
 
-Both `approve` and `reject` run these steps. Save progress after each one, so that running the command again carries on
-from where it stopped.
+Both `approve` and `reject` run these steps, and can be run again if the bot stops at any point. Nobody can see anything
+until step 4, so only the claim is saved before then.
 
-1. **Claim it.** In one conditional update, store the decision, reason, staff member's ID and name, and time, but only
-   if the suggestion is pending and has no live claim. Claims expire after two minutes.
+1. **Claim it.** In one conditional update, store the time, but only if the suggestion is pending and has no live claim.
+   Claims expire after two minutes, which is longer than steps 2 to 4 can take.
 2. **Fetch the message.** If it isn't found, mark the suggestion as deleted, tell staff and stop.
-3. **Count the votes** and save the totals. Never count again once they are saved.
-4. **Publish the result.** With a channel set for that decision, post a new card there and save its message ID. Otherwise,
-   edit the card in place.
-5. **Set the state** to approved or rejected, and confirm to staff.
+3. **Count the votes.**
+4. **Publish the result.** With a channel set for that decision, post a new card there. Otherwise, edit the card in place.
+5. **Save it all at once:** the state, reason, staff member's ID and name, vote totals and new message ID. Never count
+   again after this.
 6. **Clean up.** Delete the original if a new card was posted, or clear its reactions if it was edited.
-7. **DM the author,** record that it was tried, and mark the resolve as finished.
+7. **DM the author,** record that it was tried, and mark the resolve as finished. The DM comes with step 6 of the
+   [build order](#build-order).
+8. **Confirm to staff** with a link to the card.
 
 Rules for when it goes wrong:
 
-- **Before step 4 finishes:** the suggestion is still pending. Release the claim, tell staff what to fix, and change
-  nothing else. The next decision wins, even if it is the opposite one.
-- **After step 4 finishes:** the published decision stands. Running either command again finishes the remaining steps with
+- **Before step 5:** the suggestion is still pending. Release the claim, tell staff what to fix, and change nothing else.
+  The next decision wins, even if it is the opposite one, and votes made in between count.
+- **After step 5:** the published decision stands. Running either command again finishes the remaining steps with
   the stored decision, and tells staff what that was.
 - **Once everything is finished:** the command says it is already resolved.
 - **In step 2:** only "not found" means deleted. A timeout or permission error means try again.
@@ -257,8 +259,9 @@ rejected channel, removed at.
 | Channel ID, message ID | The original card. Message ID is unique |
 | Result channel ID, result message ID | Only when a new card was posted. Message ID is unique |
 | Up votes, down votes | Empty until counted |
-| Decision, resolved by, resolved by name, claimed at | The claim |
-| Published at, DM tried at, finished at | Resolve progress |
+| Claimed at | The claim, and later the time shown on the card |
+| Resolved by, resolved by name | Saved with the result |
+| DM tried at, finished at | Resolve progress |
 | Deleted at | |
 
 ### Keeping and deleting data
