@@ -6,6 +6,8 @@ SUGGEST_COMMAND = "Sends a suggestion for people to vote on"
 STAFF_COMMANDS = {
     "approve <suggestion ID> [reason]": "Approves a suggestion",
     "reject <suggestion ID> [reason]": "Rejects a suggestion",
+    "note <suggestion ID> <text>": "Adds a note to a suggestion, or replaces it",
+    "removenote <suggestion ID>": "Removes the note from a suggestion",
 }
 STAFF_TIP = "You can also reply to a suggestion instead of typing its ID."
 CONFIG_COMMANDS = {

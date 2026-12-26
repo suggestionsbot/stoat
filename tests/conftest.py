@@ -16,9 +16,10 @@ from bot.cache.config import CachedConfig
 from bot.client import SuggestionsBot
 from bot.container import create_manager
 from bot.database import create_engine, run_migrations
+from bot.services.votes import DOWN, UP
 from bot.settings import Settings, load_settings
-from tests.servers import IDEAS, SERVER, add_member, add_server
-from tests.suggestions import FakePlatform
+from tests.servers import IDEAS, SERVER, add_member, add_server, run
+from tests.suggestions import FakePlatform, vote
 
 SERVER_URL = os.environ.get(
     "TEST_DATABASE_URL",
@@ -89,3 +90,13 @@ def platform(monkeypatch):
 async def member(bot, server, platform):
     await bot.cache.set(SERVER, CachedConfig(suggestions_channel_id=IDEAS))
     return add_member(bot, "MEMBER", [])
+
+
+@pytest.fixture
+async def staff(bot, member, platform):
+    """Someone who can resolve the one suggestion, which has two up votes and one down."""
+    await run(bot, member, "s!suggest Frogs")
+    for user_id, emoji in (("A", UP), ("B", UP), ("C", DOWN)):
+        await vote(bot, platform, user_id, emoji)
+
+    return add_member(bot, "STAFF", ["BOTS"])

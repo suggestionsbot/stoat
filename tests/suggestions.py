@@ -21,6 +21,8 @@ class FakePlatform:
         self.reactions = defaultdict(set)
         self.error = None
         self.errors = {}
+        self.dms = []
+        self.is_channel_gone = True
         self.crash_before = None
         self.crash_after = None
 
@@ -75,6 +77,12 @@ class FakePlatform:
 
         await self.call("delete_card", delete)
 
+    async def send_dm(self, user_id, card):
+        await self.call("send_dm", lambda: self.dms.append((user_id, card)))
+
+    async def is_channel_deleted(self, channel_id):
+        return await self.call("is_channel_deleted", lambda: self.is_channel_gone)
+
     async def count_votes(self, channel_id, message_id, emoji):
         def count():
             self.get_card(channel_id, message_id)
@@ -108,6 +116,11 @@ class Crash(Exception):
 async def get_rows(bot):
     async with create_session(bot.engine) as session:
         return (await session.exec(select(Suggestion))).all()
+
+
+async def get_row(bot):
+    (row,) = await get_rows(bot)
+    return row
 
 
 async def change_rows(bot, **values):

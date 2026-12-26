@@ -76,12 +76,7 @@ async def resolve(
         staff_name=name,
         result_channel_id=result_channel_id,
     )
-    link = links.create_message_link(
-        settings.app_url,
-        server.id,
-        resolved.result_channel_id or resolved.channel_id,
-        str(resolved.result_message_id or resolved.message_id),
-    )
+    link = links.create_card_link(settings.app_url, resolved)
     describe = (
         resolving_text.describe_resolved
         if was_pending

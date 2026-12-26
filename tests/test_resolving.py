@@ -10,10 +10,12 @@ from bot.commands.permissions import Permission
 from bot.models import Suggestion, SuggestionState
 from bot.platform.errors import ForbiddenError, MissingError, PlatformError
 from bot.services.suggestions import create_card
-from bot.services.votes import DOWN, UP
+from bot.services.votes import UP
 from bot.text import errors as error_text
+from bot.text import links
 from bot.text import resolving as resolving_text
 from bot.text import suggestions as suggestion_text
+from bot.text.dms import describe_decision, describe_dm
 from tests.servers import (
     ALL_NEEDED,
     IDEAS,
@@ -25,29 +27,14 @@ from tests.servers import (
     create_role,
     run,
 )
-from tests.suggestions import change_rows, get_rows, vote
+from tests.suggestions import change_rows, get_row, get_rows, vote
 
 LINK = f"https://stoat.chat/server/{SERVER}/channel"
-
-
-@pytest.fixture
-async def staff(bot, member, platform):
-    """Someone who can resolve the one suggestion, which has two up votes and one down."""
-    await run(bot, member, "s!suggest Frogs")
-    for user_id, emoji in (("A", UP), ("B", UP), ("C", DOWN)):
-        await vote(bot, platform, user_id, emoji)
-
-    return add_member(bot, "STAFF", ["BOTS"])
 
 
 async def move_results(bot, **channels):
     config = CachedConfig(suggestions_channel_id=IDEAS, **channels)
     await bot.cache.set(SERVER, config)
-
-
-async def get_row(bot):
-    (row,) = await get_rows(bot)
-    return row
 
 
 async def test_approving_edits_the_card_in_place(bot, staff, platform, caplog):
@@ -201,7 +188,7 @@ async def test_resolving_can_stop_anywhere_and_run_again(
     else:
         # The claim is still held, until it runs out
         message = await run(bot, staff, f"s!reject {row.sID}")
-        assert message.reply == resolving_text.BEING_RESOLVED
+        assert message.reply == resolving_text.BEING_CHANGED
         assert row.state == SuggestionState.PENDING
         await change_rows(bot, claimed_at=func.now() - timedelta(seconds=121))
 
@@ -223,6 +210,7 @@ async def test_resolving_can_stop_anywhere_and_run_again(
 
     message = await run(bot, staff, f"s!approve {row.sID}")
     assert message.reply == resolving_text.describe_already(row.state)
+    assert len(platform.dms) == 1
 
 
 @pytest.mark.parametrize(
@@ -266,6 +254,19 @@ async def test_failing_to_tidy_up_keeps_the_decision(bot, staff, platform):
     assert (row.state, row.finished_at) == (SuggestionState.APPROVED, None)
 
 
+async def test_two_staff_finishing_at_once_send_one_dm(bot, staff, platform):
+    platform.errors["clear_votes"] = ForbiddenError()
+    await run(bot, staff, "s!approve", replies=["CARD 1"])
+    assert platform.dms == []
+
+    platform.errors.clear()
+    await asyncio.gather(
+        *(run(bot, staff, "s!approve", replies=["CARD 1"]) for _ in range(4))
+    )
+
+    assert len(platform.dms) == 1
+
+
 @pytest.mark.parametrize("step", ["count_votes", "edit_card"])
 async def test_a_deleted_card_marks_the_suggestion_as_deleted(bot, staff, platform, step):
     platform.errors[step] = MissingError()
@@ -291,9 +292,10 @@ async def test_two_staff_at_once_only_publish_once(bot, staff, platform):
 
     assert platform.posted == 2
     assert len(platform.cards) == 1
+    assert len(platform.dms) == 1
 
 
-def test_the_fullest_card_leaves_room_for_a_note():
+def test_the_fullest_card_and_dm_fit():
     now = datetime.now(UTC)
     suggestion = Suggestion(
         sID="a1b2-c3d4",
@@ -306,16 +308,52 @@ def test_the_fullest_card_leaves_room_for_a_note():
         reason="x" * suggestion_text.MAX_REASON_BYTES,
         resolved_by_id=IDEAS,
         resolved_by_name="*" * 40,
+        note="x" * suggestion_text.MAX_NOTE_BYTES,
+        note_by_id=IDEAS,
+        note_by_name="*" * 40,
         up_votes=1_000_000,
         down_votes=1_000_000,
         created_at=now,
         claimed_at=now,
     )
 
-    # A note needs 250 bytes, its writer's name and ID 74, and its headings 37
-    size = len(create_card(suggestion).description.encode())
-    assert size <= 2000 - 250 - 74 - 37
+    link = links.create_card_link("https://a-long-address.example.com", suggestion)
+    dm = describe_dm(suggestion, describe_decision(suggestion), link)
+    assert len(create_card(suggestion).description.encode()) <= 2000
+    assert len(dm.encode()) <= 2000
 
 
 def test_a_card_without_votes_says_so():
     assert suggestion_text.describe_results(0, 0) == "No votes"
+
+
+async def test_the_author_is_told_without_naming_staff(bot, staff, platform):
+    await move_results(bot, approved_channel_id=RESULTS)
+    await run(bot, staff, "s!note Soon", replies=["CARD 1"])
+    platform.dms.clear()
+
+    await run(bot, staff, "s!approve Good [idea](x)", replies=["CARD 1"])
+
+    sid = (await get_row(bot)).sID
+    ((user_id, dm),) = platform.dms
+    assert (user_id, dm.title, dm.colour) == ("MEMBER", "Suggestion Approved", "#00E640")
+    assert dm.description == (
+        f"Your suggestion `{sid}` has been approved.\n\n{LINK}/{RESULTS}/CARD 2\n\n"
+        "**Results**\n👍: **2**\n👎: **1**\nApproval: **67%**\n\n"
+        "**Resolution Note**\nGood [idea] (x)\n\n**Moderator Note**\nSoon\n\n"
+        "**Suggestion**\nFrogs"
+    )
+
+
+@pytest.mark.parametrize("command", ["approve", "note"])
+async def test_a_dm_that_fails_changes_nothing_else(
+    bot, staff, platform, caplog, command
+):
+    caplog.set_level(logging.DEBUG, "bot")
+    platform.errors["send_dm"] = ForbiddenError()
+
+    message = await run(bot, staff, f"s!{command} Lovely", replies=["CARD 1"])
+
+    message.delete.assert_awaited_once()
+    assert "Couldn't DM the author" in caplog.text
+    assert "Lovely" not in caplog.text

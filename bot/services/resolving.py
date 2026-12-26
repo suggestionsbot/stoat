@@ -1,7 +1,4 @@
-from datetime import timedelta
-from typing import Final
-
-from sqlalchemy import func, or_, update
+from sqlalchemy import func, update
 from sqlmodel import col
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -9,13 +6,11 @@ from bot.errors import ExpectedError
 from bot.models import Suggestion, SuggestionState
 from bot.platform.errors import ForbiddenError, MissingError, PlatformError
 from bot.platform.messages import Platform
-from bot.services.suggestions import check_length, create_card
+from bot.services.authors import AuthorService
+from bot.services.suggestions import SuggestionService, check_length, create_card
 from bot.services.votes import VOTE_EMOJI
 from bot.text import resolving as resolving_text
 from bot.text.suggestions import MAX_REASON_BYTES
-
-CLAIM_LENGTH: Final = timedelta(minutes=2)
-"""Longer than counting and publishing can take, so two people never do both at once."""
 
 
 class ResolveService:
@@ -25,9 +20,17 @@ class ResolveService:
     and the suggestion stays pending. After that, running it again tidies up.
     """
 
-    def __init__(self, session: AsyncSession, platform: Platform) -> None:
+    def __init__(
+        self,
+        session: AsyncSession,
+        platform: Platform,
+        suggestions: SuggestionService,
+        authors: AuthorService,
+    ) -> None:
         self.session = session
         self.platform = platform
+        self.suggestions = suggestions
+        self.authors = authors
 
     async def resolve(
         self,
@@ -48,7 +51,7 @@ class ResolveService:
             raise ExpectedError(resolving_text.describe_already(suggestion.state))
 
         if suggestion.state == SuggestionState.PENDING:
-            suggestion = await self.claim(suggestion)
+            suggestion = await self.suggestions.claim(suggestion)
             suggestion.state = decision
             suggestion.reason = reason or None
             suggestion.resolved_by_id = staff_id
@@ -56,31 +59,10 @@ class ResolveService:
             await self.publish_or_release(suggestion, result_channel_id)
 
         await self.tidy_up(suggestion)
+        if await self.finish(suggestion):
+            await self.authors.tell_about_decision(suggestion)
+
         return suggestion
-
-    async def claim(self, suggestion: Suggestion) -> Suggestion:
-        """Stop anyone else from resolving this, for as long as the claim lasts."""
-        claimed_at = col(Suggestion.claimed_at)
-        statement = (
-            update(Suggestion)
-            .where(
-                col(Suggestion.id) == suggestion.id,
-                col(Suggestion.state) == SuggestionState.PENDING,
-                or_(claimed_at.is_(None), claimed_at < func.now() - CLAIM_LENGTH),
-            )
-            .values(claimed_at=func.now())
-            .returning(Suggestion)
-        )
-        async with self.session.begin():
-            result = await self.session.exec(statement)
-            claimed = result.scalar_one_or_none()
-
-        if claimed is None:
-            raise ExpectedError(resolving_text.BEING_RESOLVED)
-
-        # Changes to it are then only saved once they are published
-        self.session.expunge(claimed)
-        return claimed
 
     async def publish_or_release(
         self, suggestion: Suggestion, result_channel_id: str | None
@@ -90,21 +72,16 @@ class ResolveService:
             await self.publish(suggestion, result_channel_id)
 
         except CardDeleted:
-            await self.save(
-                suggestion,
-                state=SuggestionState.DELETED,
-                deleted_at=func.now(),
-                claimed_at=None,
-            )
+            await self.suggestions.mark_as_deleted(suggestion)
             raise ExpectedError(resolving_text.DELETED) from None
 
         except PlatformError as error:
-            await self.save(suggestion, claimed_at=None)
+            await self.suggestions.save(suggestion, claimed_at=None)
             is_refused = isinstance(error, ForbiddenError | MissingError)
             message = resolving_text.REFUSED if is_refused else resolving_text.FAILED
             raise ExpectedError(message) from error
 
-        await self.save(
+        await self.suggestions.save(
             suggestion,
             state=suggestion.state,
             reason=suggestion.reason,
@@ -166,14 +143,18 @@ class ResolveService:
             message = resolving_text.describe_untidy(suggestion.state)
             raise ExpectedError(message) from error
 
-        await self.save(suggestion, finished_at=func.now())
-
-    async def save(self, suggestion: Suggestion, **values: object) -> None:
+    async def finish(self, suggestion: Suggestion) -> bool:
+        """Return whether this is what finished it, so the author only gets one DM."""
         statement = (
-            update(Suggestion).where(col(Suggestion.id) == suggestion.id).values(**values)
+            update(Suggestion)
+            .where(
+                col(Suggestion.id) == suggestion.id, col(Suggestion.finished_at).is_(None)
+            )
+            .values(finished_at=func.now())
+            .returning(col(Suggestion.id))
         )
         async with self.session.begin():
-            await self.session.exec(statement)
+            return (await self.session.exec(statement)).first() is not None
 
 
 class CardDeleted(Exception):
