@@ -14,6 +14,7 @@ from bot.models import Suggestion, SuggestionState
 from bot.platform.errors import ForbiddenError, MissingError, PlatformError
 from bot.platform.messages import Card, Platform
 from bot.services.votes import VOTE_EMOJI
+from bot.telemetry import add_ids
 from bot.text import resolving as resolving_text
 from bot.text import suggestions as suggestion_text
 
@@ -57,6 +58,7 @@ class SuggestionService:
                 text=text,
             )
 
+        add_ids(suggestion_id=suggestion.sID)
         try:
             message_id = await self.platform.post_card(
                 channel_id, create_card(suggestion), vote_emoji=VOTE_EMOJI
@@ -104,8 +106,10 @@ class SuggestionService:
                 else resolving_text.SEVERAL_CARDS
             )
 
+        suggestion = found[0]
+        add_ids(suggestion_id=suggestion.sID, author_id=suggestion.author_id)
         # Ordinary words such as "long-term" look like an ID too, so compare them
-        return found[0], rest if found[0].sID == suggestion_id else text
+        return suggestion, rest if suggestion.sID == suggestion_id else text
 
     async def claim(self, suggestion: Suggestion) -> Suggestion:
         """Stop anyone else from changing this, for as long as the claim lasts."""

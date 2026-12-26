@@ -7,6 +7,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from bot.models import Suggestion, SuggestionState
 from bot.platform.errors import MissingError, PlatformError
 from bot.platform.messages import Platform
+from bot.telemetry import add_ids
 
 log = logging.getLogger(__name__)
 
@@ -23,7 +24,7 @@ class VoteService:
 
     async def handle_vote(self, message_id: str, user_id: str, emoji: str) -> None:
         """Keep each person to one vote, and undo votes on finished suggestions."""
-        query = select(Suggestion.channel_id, Suggestion.state).where(
+        query = select(Suggestion.sID, Suggestion.channel_id, Suggestion.state).where(
             Suggestion.message_id == message_id
         )
         async with self.session.begin():
@@ -32,7 +33,8 @@ class VoteService:
         if suggestion is None:
             return
 
-        channel_id, state = suggestion
+        suggestion_id, channel_id, state = suggestion
+        add_ids(suggestion_id=suggestion_id)
         unwanted = OPPOSITE[emoji] if state == SuggestionState.PENDING else emoji
         try:
             await self.platform.remove_vote(channel_id, message_id, user_id, unwanted)

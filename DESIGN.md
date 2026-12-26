@@ -338,6 +338,10 @@ put a real secret in it.
 **Log levels:** with telemetry on, the bot's own logs (`bot.*`) always go to Grafana from debug up, whatever `LOG_LEVEL`
 is. Libraries only log from info up, to both places, as their debug logs are noisy and could include message content.
 
+**Log details:** everything logged during a command or event also says which one it was, with the server, channel, message
+and user IDs that Stoat gave, plus the suggestion and author IDs once known. On stdout they are at the end of the line. In
+Grafana each is its own field.
+
 **Traces and metrics:** each command, event and clean up run gets one span, one duration and, if it fails unexpectedly, a
 failure count. Spans say what type of error it was, but not its message, as that could hold what someone wrote. The full
 error is in the logs, which carry the same trace ID.

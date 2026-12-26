@@ -81,17 +81,30 @@ class SuggestionsBot(commands.Bot):
         )
 
     async def on_server_create(self, event: stoat.ServerCreateEvent, /) -> None:
-        await self.handle_event("server_create", handle_joined_server, event.server.id)
+        await self.handle_event(
+            "server_create",
+            handle_joined_server,
+            event.server.id,
+            server_id=event.server.id,
+        )
 
     async def on_server_delete(self, event: stoat.ServerDeleteEvent, /) -> None:
-        await self.handle_event("server_delete", handle_left_server, event.server_id)
+        await self.handle_event(
+            "server_delete",
+            handle_left_server,
+            event.server_id,
+            server_id=event.server_id,
+        )
 
     async def on_server_member_remove(
         self, event: stoat.ServerMemberRemoveEvent, /
     ) -> None:
         if self.me is not None and event.user_id == self.me.id:
             await self.handle_event(
-                "server_member_remove", handle_left_server, event.server_id
+                "server_member_remove",
+                handle_left_server,
+                event.server_id,
+                server_id=event.server_id,
             )
 
     async def clean_up_daily(self) -> None:
@@ -136,8 +149,13 @@ class SuggestionsBot(commands.Bot):
 
         self.track_command_task(asyncio.current_task())
         _, server_id = context.message.get_server()
-        ids = {"user.id": context.author.id, "server.id": server_id}
-        with track(context.command.qualified_name, **ids):
+        with track(
+            context.command.qualified_name,
+            server_id=server_id,
+            channel_id=context.channel.id,
+            message_id=context.message.id,
+            user_id=context.author.id,
+        ):
             try:
                 async with (
                     self.manager.enter_context(Contexts.ROOT),
@@ -157,31 +175,47 @@ class SuggestionsBot(commands.Bot):
         if self.me is not None and event.user_id == self.me.id:
             return
 
-        await self.handle_event("message_react", handle_vote, event)
+        await self.handle_event(
+            "message_react",
+            handle_vote,
+            event,
+            channel_id=event.channel_id,
+            message_id=event.message_id,
+            user_id=event.user_id,
+        )
 
     async def on_message_delete(self, event: stoat.MessageDeleteEvent, /) -> None:
         await self.handle_event(
-            "message_delete", handle_deleted_messages, [event.message_id]
+            "message_delete",
+            handle_deleted_messages,
+            [event.message_id],
+            channel_id=event.channel_id,
+            message_id=event.message_id,
         )
 
     async def on_message_delete_bulk(
         self, event: stoat.MessageDeleteBulkEvent, /
     ) -> None:
         await self.handle_event(
-            "message_delete_bulk", handle_deleted_messages, event.message_ids
+            "message_delete_bulk",
+            handle_deleted_messages,
+            event.message_ids,
+            channel_id=event.channel_id,
         )
 
     async def on_channel_delete(self, event: stoat.ChannelDeleteEvent, /) -> None:
-        await self.handle_event("channel_delete", handle_lost_channel, event)
+        await self.handle_event(
+            "channel_delete", handle_lost_channel, event, channel_id=event.channel_id
+        )
 
     async def handle_event[T](
-        self, name: str, handler: Callable[[T], Awaitable[None]], about: T
+        self, name: str, handler: Callable[[T], Awaitable[None]], about: T, **ids: str
     ) -> None:
         if self.is_stopping:
             return
 
         self.track_command_task(asyncio.current_task())
-        with track(name):
+        with track(name, **ids):
             try:
                 async with (
                     self.manager.enter_context(Contexts.ROOT),

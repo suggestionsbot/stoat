@@ -14,9 +14,12 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from opentelemetry.trace import StatusCode
 
 from bot import telemetry
+from bot.logs import LOG_DETAILS, configure_logging
+from bot.services.resolving import ResolveService
 from bot.services.suggestions import SuggestionService
 from bot.services.votes import UP, VoteService
 from tests.servers import SERVER, run
+from tests.suggestions import get_row
 
 PROGRAM = """
 import logging
@@ -25,7 +28,7 @@ from bot.telemetry import configure_telemetry, track
 
 configure_logging("ERROR")
 configure_telemetry()
-with track("suggest"):
+with track("suggest", server_id="SERVER-1"):
     logging.getLogger("bot.commands").debug("from the bot")
     logging.getLogger("library").debug("from a library")
     logging.getLogger("library").info("library news")
@@ -87,6 +90,8 @@ def test_everything_is_sent_before_the_bot_exits(collector):
     assert (result.returncode, result.stdout) == (0, "")
     logs = collector.received["/v1/logs"]
     assert b"from the bot" in logs
+    assert b"server_id" in logs
+    assert b"SERVER-1" in logs
     assert b"library news" in logs
     assert b"from a library" not in logs
     assert b"suggestions-stoat" in logs
@@ -113,7 +118,14 @@ async def test_commands_become_spans_without_what_people_wrote(
 
     worked, refused, failed = spans.get_finished_spans()
     assert {span.name for span in (worked, refused, failed)} == {"suggest"}
-    assert worked.attributes == {"user.id": "MEMBER", "server.id": SERVER}
+    row = await get_row(bot)
+    assert worked.attributes == {
+        "server_id": SERVER,
+        "channel_id": "COMMANDS",
+        "message_id": "MESSAGE",
+        "user_id": "MEMBER",
+        "suggestion_id": row.sID,
+    }
     # Being told to wait isn't a failure
     assert worked.status.status_code == refused.status.status_code == StatusCode.UNSET
     assert failed.status.status_code == StatusCode.ERROR
@@ -124,7 +136,7 @@ async def test_commands_become_spans_without_what_people_wrote(
 
 async def test_a_failed_event_is_marked(bot, platform, spans, monkeypatch):
     monkeypatch.setattr(VoteService, "handle_vote", AsyncMock(side_effect=OSError))
-    event = SimpleNamespace(message_id="CARD", user_id="A", emoji=UP)
+    event = SimpleNamespace(channel_id="C", message_id="CARD", user_id="A", emoji=UP)
 
     await bot.on_message_react(event)
 
@@ -138,7 +150,7 @@ async def test_an_unexpected_event_error_is_marked_without_its_message(
 ):
     error = AsyncMock(side_effect=ValueError("Secret frogs"))
     monkeypatch.setattr(VoteService, "handle_vote", error)
-    event = SimpleNamespace(message_id="CARD", user_id="A", emoji=UP)
+    event = SimpleNamespace(channel_id="C", message_id="CARD", user_id="A", emoji=UP)
 
     with pytest.raises(ValueError, match="Secret"):
         await bot.on_message_react(event)
@@ -146,3 +158,24 @@ async def test_an_unexpected_event_error_is_marked_without_its_message(
     (span,) = spans.get_finished_spans()
     assert span.status.description == "ValueError"
     assert "Secret" not in span.to_json()
+
+
+@pytest.mark.usefixtures("restore_logging")
+async def test_error_logs_say_what_they_were_about(bot, staff, monkeypatch, capsys):
+    row = await get_row(bot)
+    monkeypatch.setattr(ResolveService, "resolve", AsyncMock(side_effect=ValueError))
+    configure_logging("ERROR")
+
+    await run(bot, staff, f"s!approve {row.sID}")
+
+    # The error is logged by another task, after the command has ended
+    (line,) = [
+        line
+        for line in capsys.readouterr().out.splitlines()
+        if "failed with reference" in line
+    ]
+    assert line.endswith(
+        f"[handler=approve server_id={SERVER} channel_id=COMMANDS message_id=MESSAGE "
+        f"user_id=STAFF suggestion_id={row.sID} author_id=MEMBER]"
+    )
+    assert LOG_DETAILS.get() is None

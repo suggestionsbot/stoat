@@ -17,12 +17,12 @@ def no_delay(monkeypatch):
 
 
 async def delete_message(bot, message_id):
-    event = SimpleNamespace(message_id=message_id)
+    event = SimpleNamespace(channel_id=IDEAS, message_id=message_id)
     await asyncio.create_task(bot.on_message_delete(event))
 
 
 async def delete_messages(bot, message_id):
-    event = SimpleNamespace(message_ids=["CHAT", message_id])
+    event = SimpleNamespace(channel_id=IDEAS, message_ids=["CHAT", message_id])
     await asyncio.create_task(bot.on_message_delete_bulk(event))
 
 

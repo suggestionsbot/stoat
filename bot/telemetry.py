@@ -17,6 +17,8 @@ from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
+from bot.logs import LOG_DETAILS, add_details
+
 # These do nothing until configure_telemetry() is called
 TRACER: Final = trace.get_tracer("bot")
 METER: Final = metrics.get_meter("bot")
@@ -47,13 +49,19 @@ def configure_telemetry() -> None:
 
     logger_provider = LoggerProvider()
     logger_provider.add_log_record_processor(BatchLogRecordProcessor(OTLPLogExporter()))
-    logging.getLogger().addHandler(LoggingHandler(logger_provider=logger_provider))
+    handler = LoggingHandler(logger_provider=logger_provider)
+    handler.addFilter(add_details)
+    logging.getLogger().addHandler(handler)
 
 
 @contextmanager
 def track(name: str, **ids: str) -> Generator[None]:
-    """Record a command or event. Only pass IDs, never names or what people wrote."""
+    """Record a command or event, and add its name and IDs to everything it logs.
+
+    Only pass IDs, never names or what people wrote.
+    """
     started = time.perf_counter()
+    token = LOG_DETAILS.set({"handler": name, **ids})
     # An error's message could hold what someone wrote, so spans don't get it
     with TRACER.start_as_current_span(
         name, attributes=ids, record_exception=False, set_status_on_exception=False
@@ -67,6 +75,15 @@ def track(name: str, **ids: str) -> Generator[None]:
 
         finally:
             DURATION.record(time.perf_counter() - started, {"handler": name})
+            LOG_DETAILS.reset(token)
+
+
+def add_ids(**ids: str) -> None:
+    """Add IDs that were only found partway through a command or event."""
+    trace.get_current_span().set_attributes(ids)
+    details = LOG_DETAILS.get()
+    if details is not None:
+        details.update(ids)
 
 
 def record_failure(name: str, error: BaseException) -> None:
