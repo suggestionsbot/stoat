@@ -176,10 +176,11 @@ async def test_a_shared_channel_name_has_to_be_mentioned(bot, manager):
 
 
 async def test_config_lists_missing_permissions_and_what_they_break(bot, manager):
+    missing = Permission.MANAGE_MESSAGES | Permission.USE_EXTERNAL_EMOJIS
     add_server(
         bot,
         roles={
-            "BOTS": create_role(2, allow=ALL_NEEDED & ~Permission.MANAGE_MESSAGES),
+            "BOTS": create_role(2, allow=ALL_NEEDED & ~missing),
             "MANAGERS": create_role(1, allow=MANAGE_SERVER),
         },
     )
@@ -189,6 +190,7 @@ async def test_config_lists_missing_permissions_and_what_they_break(bot, manager
 
     for reply in (saved, overview):
         assert "- **Manage Messages:** People can vote both ways" in reply
+        assert "- **Use External Emojis:** I can't post text" in reply
         assert "React" not in reply
 
 

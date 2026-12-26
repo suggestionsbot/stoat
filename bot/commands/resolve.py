@@ -7,6 +7,7 @@ from stoat.ext import commands
 
 from bot.commands.permissions import (
     RESULT_CHANNEL,
+    SOMETIMES_NEEDED,
     Permission,
     check_channel,
     get_server,
@@ -25,7 +26,7 @@ from bot.text import resolving as resolving_text
 log = logging.getLogger(__name__)
 
 USAGE: Final = "<suggestion ID> [reason]"
-PUBLISH: Final = RESULT_CHANNEL & ~Permission.BYPASS_SLOWMODE
+PUBLISH: Final = RESULT_CHANNEL & ~SOMETIMES_NEEDED
 TIDY_UP: Final = (
     Permission.VIEW_CHANNEL | Permission.READ_MESSAGE_HISTORY | Permission.MANAGE_MESSAGES
 )

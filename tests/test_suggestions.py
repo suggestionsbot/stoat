@@ -69,7 +69,11 @@ async def test_suggesting_needs_a_channel(bot, member, platform):
 
 @pytest.mark.parametrize(
     ("lost", "is_refused"),
-    [(Permission.REACT, True), (Permission.BYPASS_SLOWMODE, False)],
+    [
+        (Permission.REACT, True),
+        (Permission.BYPASS_SLOWMODE, False),
+        (Permission.USE_EXTERNAL_EMOJIS, False),
+    ],
 )
 async def test_missing_permissions_are_named_before_anything_is_saved(
     bot, member, platform, lost, is_refused

@@ -9,7 +9,7 @@ from bot.text import errors as error_text
 
 
 class Permission(IntFlag):
-    """The permissions the bot uses. stoat.py doesn't have Bypass Slowmode yet."""
+    """The permissions the bot uses. stoat.py doesn't have the last two yet."""
 
     VIEW_CHANNEL = 1 << 20
     READ_MESSAGE_HISTORY = 1 << 21
@@ -18,14 +18,18 @@ class Permission(IntFlag):
     SEND_EMBEDS = 1 << 26
     REACT = 1 << 29
     BYPASS_SLOWMODE = 1 << 39
+    USE_EXTERNAL_EMOJIS = 1 << 41
 
 
 ANSWER_COMMANDS: Final = Permission.VIEW_CHANNEL | Permission.SEND_MESSAGES
+SOMETIMES_NEEDED: Final = Permission.BYPASS_SLOWMODE | Permission.USE_EXTERNAL_EMOJIS
+"""Config lists these, but commands go ahead without them, as most still work."""
 RESULT_CHANNEL: Final = (
     Permission.VIEW_CHANNEL
     | Permission.SEND_MESSAGES
     | Permission.SEND_EMBEDS
     | Permission.BYPASS_SLOWMODE
+    | Permission.USE_EXTERNAL_EMOJIS
 )
 SUGGESTIONS_CHANNEL: Final = (
     RESULT_CHANNEL

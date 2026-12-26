@@ -27,6 +27,7 @@ give that role to the bot:
 | React | People can't vote |
 | Manage Messages | People can vote both ways, and the bot can't tidy up finished suggestions |
 | Bypass Slowmode | Slowmode can stop it from posting |
+| Use External Emojis | It can't post or update suggestions with emoji from other servers |
 
 ## 3. Choose the suggestions channel
 
@@ -55,7 +56,7 @@ s!config rejected #rejected
 
 Both can use the same channel. To stop moving them, use `off` instead of a channel, such as `s!config approved off`.
 
-The bot needs View Channel, Send Messages and Send Embeds there. When it moves a suggestion, it posts a new card and
+The bot needs all of the permissions above there too, except Read Message History, React and Manage Messages. When it moves a suggestion, it posts a new card and
 deletes the original.
 
 ## Change the prefix

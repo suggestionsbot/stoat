@@ -100,6 +100,8 @@ If the member has a role that isn't in the cache, fetch the server first, as sto
 - `config` and `help` only need the first row, so managers can always use them to find and fix the problem. `config`
   also says what each missing permission breaks.
 - Being unable to delete the user's command message, or not having Bypass Slowmode, never stops a command.
+- Use External Emojis is only needed for suggestions, reasons and notes with emoji from other servers. `config` lists it when
+  it's missing, but no command checks it first.
 - Permissions can change after the check, so still handle Stoat refusing a request.
 
 ## Suggestions
@@ -383,8 +385,8 @@ Git, but the final image doesn't.
 - **AI notice** for the README, docs and `help`: "This bot is an experiment in AI-assisted development. AI writes much of
   the code, and a human supervises it. Suggestions for Discord is a separate project."
 
-The bot needs these permissions: view channel, read message history, send messages, send embeds, react, manage messages and
-bypass slowmode.
+The bot needs these permissions: view channel, read message history, send messages, send embeds, react, manage messages,
+bypass slowmode and use external emojis.
 
 ## Build order
 

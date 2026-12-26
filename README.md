@@ -20,7 +20,7 @@ You need Manage Server. The bot starts with the prefix `s!`, and mentioning it w
 
 1. [Add the bot to your server](https://stoat.chat/bot/01MANMN6VC6DYM40EMM0YB371A).
 2. Create a role for the bot with these permissions, then give it to the bot: View Channel, Read Message History, Send
-   Messages, Send Embeds, React, Manage Messages and Bypass Slowmode.
+   Messages, Send Embeds, React, Manage Messages, Bypass Slowmode and Use External Emojis.
 3. Run `s!config suggestions #your-channel` to choose where suggestions go.
 4. Run `s!config` to check the settings. It also lists any permissions the bot is missing.
 
