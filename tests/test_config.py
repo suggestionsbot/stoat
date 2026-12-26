@@ -292,6 +292,33 @@ async def test_two_managers_can_set_up_a_new_server_at_once(bot):
     assert (row.prefix, row.approved_channel_id) == ("?", RESULTS)
 
 
+async def test_a_change_made_while_loading_is_not_hidden_by_the_old_settings(bot):
+    changing = None
+
+    class SlowCache(MemoryConfigCache):
+        async def set(self, server_id, config):
+            nonlocal changing
+            if changing is None:
+                changing = asyncio.create_task(change())
+                await asyncio.wait({changing}, timeout=0.3)
+
+            await super().set(server_id, config)
+
+    cache = SlowCache()
+
+    async def change():
+        async with create_session(bot.engine) as session:
+            await ConfigService(session, cache).set_prefix(SERVER, "?")
+
+    async with create_session(bot.engine) as session:
+        service = ConfigService(session, cache)
+        await service.get(SERVER)
+        assert changing is not None
+        await changing
+
+        assert (await service.get(SERVER)).prefix == "?"
+
+
 async def test_changing_a_setting_only_moves_updated_at(bot):
     async with create_session(bot.engine) as session:
         service = ConfigService(session, bot.cache)

@@ -30,10 +30,12 @@ class ConfigService:
             ServerConfig.rejected_channel_id,
         ).where(ServerConfig.server_id == server_id)
         async with self.session.begin():
+            await self.lock(server_id)
             row = (await self.session.exec(query)).one_or_none()
+            config = CachedConfig(*row) if row else CachedConfig()
+            # Before unlocking, so it can't replace what save() has cleared
+            await self.cache.set(server_id, config)
 
-        config = CachedConfig(*row) if row else CachedConfig()
-        await self.cache.set(server_id, config)
         return config
 
     async def set_prefix(self, server_id: str, prefix: str) -> None:
@@ -66,6 +68,12 @@ class ConfigService:
             )
         )
         async with self.session.begin():
+            await self.lock(server_id)
             await self.session.exec(statement)
 
         await self.cache.clear(server_id)
+
+    async def lock(self, server_id: str) -> None:
+        """Make other changes to this server's config wait until the transaction ends."""
+        key = func.hashtextextended(server_id, 0)
+        await self.session.exec(select(func.pg_advisory_xact_lock(key)))
