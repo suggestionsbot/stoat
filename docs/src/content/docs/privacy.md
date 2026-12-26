@@ -19,9 +19,10 @@ Service, you agree to this policy.
   message each suggestion is in.
 - **Commands:** which command you ran and when, with your user ID and name, and the IDs of the server, channel and
   message.
-- **Votes:** your user ID, which way you voted, when, and on which suggestion. We keep this in our logs and telemetry, not
-  with the suggestion.
-- **Deleted messages:** when a message in a channel the bot can see is deleted, the IDs of the message and channel.
+- **Votes:** your user ID, which way you voted, when, on which suggestion and in which server. We keep this in our logs and
+  telemetry, not with the suggestion.
+- **Deleted messages:** when a pending suggestion's message is deleted, the IDs of the message and channel. We only record
+  other deleted messages if our database fails while the bot checks whether they were suggestions.
 
 Stoat sends the bot every message in the channels it can see, so that it can spot commands. We don't save messages that
 aren't commands. If the bot hits an unexpected error, the details we log could include text from the command you ran.

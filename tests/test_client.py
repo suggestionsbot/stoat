@@ -1,6 +1,7 @@
 import asyncio
 import logging
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock, PropertyMock
 
 import linkd
@@ -13,12 +14,14 @@ from stoat.ext import commands
 from bot import client as client_module
 from bot.cache.config import CachedConfig, ConfigCache
 from bot.client import SuggestionsBot
+from bot.commands import replies
 from bot.commands.injection import inject
 from bot.container import create_manager
 from bot.errors import ExpectedError
 from bot.settings import load_settings
 from bot.text import errors as error_text
 from bot.text import help as help_text
+from bot.text import links
 
 SETTINGS = load_settings(
     {"STOAT_BOT_TOKEN": "token", "DATABASE_URL": "postgresql://localhost/unused"}
@@ -53,6 +56,10 @@ def use_as_help(monkeypatch, client, handler):
     command = commands.command(name="help")(handler)
     monkeypatch.setitem(client.all_commands, "help", command)
     return command
+
+
+async def do_nothing(context):
+    pass
 
 
 def fail_with(error):
@@ -96,9 +103,9 @@ async def test_help(client, content):
 
     reply = get_reply(message)
     assert reply.description.startswith("`s!help` Shows this message")
-    assert help_text.AI_NOTICE in reply.description
+    assert links.SOURCE_CODE in reply.description
     assert len(reply.description.encode()) < 2000
-    message.delete.assert_awaited_once()
+    message.delete.assert_not_awaited()
 
 
 async def test_a_phone_only_capitalises_the_first_letter_of_the_prefix(client):
@@ -110,24 +117,35 @@ async def test_a_phone_only_capitalises_the_first_letter_of_the_prefix(client):
     assert {"myBot!", "MyBot!"} <= set(prefixes)
 
 
-async def test_command_messages_are_left_alone_in_dms(client):
-    message = create_message(server_id="")
+async def test_command_messages_are_only_deleted_in_servers(client, monkeypatch):
+    use_as_help(monkeypatch, client, do_nothing)
+    in_server, in_dm = create_message(), create_message(server_id="")
 
-    await send(client, message)
+    await send(client, in_server)
+    await send(client, in_dm)
 
-    get_reply(message)
-    message.delete.assert_not_awaited()
+    in_server.delete.assert_awaited_once()
+    in_dm.delete.assert_not_awaited()
 
 
-@pytest.mark.parametrize("error", [create_http_error(), TimeoutError()])
-async def test_failing_to_delete_the_command_is_only_logged(client, caplog, error):
+@pytest.mark.parametrize(
+    ("error", "level"),
+    [(create_http_error(), "DEBUG"), (TimeoutError(), "WARNING")],
+)
+async def test_failing_to_delete_the_command_is_only_logged(
+    client, monkeypatch, caplog, error, level
+):
+    caplog.set_level(logging.DEBUG, "bot")
+    use_as_help(monkeypatch, client, do_nothing)
     message = create_message()
     message.delete.side_effect = error
 
     await send(client, message)
 
-    get_reply(message)
-    assert "Couldn't delete a command message in SERVER" in caplog.text
+    (record,) = [each for each in caplog.records if "Couldn't" in each.message]
+    assert "delete a command message in SERVER" in record.message
+    # Only the server can fix a missing permission
+    assert record.levelname == level
 
 
 @pytest.mark.parametrize(
@@ -192,28 +210,91 @@ async def test_without_send_embeds_the_answer_is_plain_text_and_asks_for_it(clie
     (content,) = message.channel.send.await_args.args
     assert content.startswith(f"**{help_text.TITLE}**\n`s!help` Shows this message")
     assert content.endswith(error_text.MISSING_SEND_EMBEDS)
-    message.delete.assert_awaited_once()
+
+
+async def send_and_wait(client, monkeypatch, message, error=None):
+    """Return the bot's answer after giving it the chance to delete it."""
+    monkeypatch.setattr(replies, "SHORTEST_STAY", 0)
+    monkeypatch.setattr(replies, "READING_SPEED", float("inf"))
+    answer = SimpleNamespace(delete=AsyncMock(side_effect=error))
+    message.channel.send.return_value = answer
+    earlier = set(replies.deletions)
+    await send(client, message)
+    if new := replies.deletions - earlier:
+        await asyncio.wait(new, timeout=5)
+
+    message.channel.send.assert_awaited_once()
+    return answer
+
+
+async def test_help_is_kept(client, monkeypatch):
+    answer = await send_and_wait(client, monkeypatch, create_message())
+
+    answer.delete.assert_not_awaited()
+
+
+async def test_answers_in_dms_are_kept(client, monkeypatch):
+    use_as_help(monkeypatch, client, fail_with(ExpectedError("Too long")))
+    message = create_message(server_id="")
+
+    answer = await send_and_wait(client, monkeypatch, message)
+
+    answer.delete.assert_not_awaited()
+
+
+async def test_answers_are_deleted_apart_from_unexpected_errors(client, monkeypatch):
+    use_as_help(monkeypatch, client, fail_with(ExpectedError("Too long")))
+    expected = await send_and_wait(client, monkeypatch, create_message())
+    use_as_help(monkeypatch, client, fail_with(RuntimeError))
+    unexpected = await send_and_wait(client, monkeypatch, create_message())
+
+    expected.delete.assert_awaited_once()
+    unexpected.delete.assert_not_awaited()
+
+
+async def test_failing_to_delete_an_answer_is_only_logged(client, monkeypatch, caplog):
+    use_as_help(monkeypatch, client, fail_with(ExpectedError("Too long")))
+    await send_and_wait(client, monkeypatch, create_message(), create_http_error())
+
+    assert "Couldn't delete an answer" in caplog.text
+
+
+@pytest.mark.parametrize(("length", "delay"), [(10, 30), (300, 30), (900, 90)])
+async def test_long_answers_stay_for_longer(monkeypatch, length, delay):
+    delete_later = AsyncMock()
+    monkeypatch.setattr(replies, "delete_later", delete_later)
+    message = create_message()
+    context: Any = SimpleNamespace(message=message, channel=message.channel)
+
+    await replies.reply(context, "Title", "a" * length)
+
+    delete_later.assert_called_once_with(message.channel.send.return_value, delay)
 
 
 async def test_being_unable_to_reply_is_only_logged(client, caplog):
+    caplog.set_level(logging.DEBUG, "bot")
     message = create_message()
     message.channel.send.side_effect = create_http_error()
 
     await send(client, message)
 
-    assert "Couldn't tell a user that help failed" in caplog.text
+    (record,) = [each for each in caplog.records if "Couldn't" in each.message]
+    assert "tell a user that help failed" in record.message
+    assert record.levelname == "DEBUG"
 
 
 async def test_misused_commands_show_how_to_use_them(client, monkeypatch, caplog):
     async def handler(context, *, text: str):
         pytest.fail("The text is missing")
 
+    caplog.set_level(logging.DEBUG, "bot")
     use_as_help(monkeypatch, client, handler)
     message = create_message()
 
     await send(client, message)
 
     assert "`help <text>`" in get_reply(message).description
+    assert "Refused help: MissingRequiredArgument" in caplog.text
     assert "failed with reference" not in caplog.text
 
 

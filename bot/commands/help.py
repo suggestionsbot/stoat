@@ -20,4 +20,4 @@ async def show_help(
         prefix = (await config.get(context.server.id)).prefix or prefix
 
     description = help_text.describe_commands(prefix)
-    await reply(context, help_text.TITLE, description)
+    await reply(context, help_text.TITLE, description, is_kept=True)
