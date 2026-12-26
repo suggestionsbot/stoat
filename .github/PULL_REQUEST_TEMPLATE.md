@@ -1,39 +1,27 @@
 <!-- Never describe an unfixed security problem here. Follow SECURITY.md instead. -->
 
-## What changes
+## What and why
 
-<!-- What this changes and why. Add "Closes #123" if it fixes an issue. -->
-
-## New dependencies
-
-<!-- List any and why they are needed, or write "None". Please ask before adding one. -->
-
-## Migration
-
-<!-- Say what changes in the database, or write "None". -->
+<!-- What changes for people using or hosting the bot, and why. Add "Closes #123" if it fixes an issue. -->
 
 ## Testing
 
-<!-- What you ran, and what you couldn't test. -->
+<!-- What you ran and what happened. Say what you couldn't test, such as anything on a live Stoat server. -->
 
-## Known issues
+## Look closely at
 
-<!-- Anything unfinished or that you're unsure of, or write "None". -->
+<!-- Guesses, known issues and anything you're unsure of, so the reviewer knows where to start. -->
 
-## Documentation needed
+## This also includes
 
-<!-- What the website or README should add, or write "None". -->
+<!-- Tick what applies, and add a line under it with the details. -->
 
-## Checklist
+- [ ] A new dependency, and why it's needed
+- [ ] A database migration
+- [ ] A new or changed setting, which is also in `.env.example`
+- [ ] A change to a decision in `DESIGN.md`, which I've updated
+- [ ] Something the website or README still needs to explain
 
-- [ ] I have reviewed my own changes.
-- [ ] I have added tests for behaviour changes and bug fixes.
-- [ ] Text shown to users is in `bot/text/`.
-- [ ] I have updated `DESIGN.md` if this changes a decision in it.
+## AI use
 
-## AI disclosure
-
-<!-- Tick one. If you used AI, say which tool and what it did. -->
-
-- [ ] I didn't use AI for this pull request.
-- [ ] I used AI for this pull request, and I take responsibility for everything in it.
+<!-- Which tool you used, what it did, and what a person has checked. Write "None" if you didn't use any. -->
