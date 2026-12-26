@@ -161,16 +161,21 @@ async def test_a_failed_event_is_marked(bot, platform, spans, monkeypatch):
     assert span.status.description == "OSError"
 
 
-async def test_an_unexpected_event_error_is_marked_without_its_message(
-    bot, platform, spans, monkeypatch
+@pytest.mark.usefixtures("restore_logging")
+async def test_an_unexpected_event_error_is_logged_but_not_in_the_span(
+    bot, platform, spans, monkeypatch, capsys
 ):
     error = AsyncMock(side_effect=ValueError("Secret frogs"))
     monkeypatch.setattr(VoteService, "handle_vote", error)
     event = SimpleNamespace(channel_id="C", message_id="CARD", user_id="A", emoji=UP)
 
-    with pytest.raises(ValueError, match="Secret"):
-        await bot.on_message_react(event)
+    configure_logging("ERROR")
 
+    await bot.on_message_react(event)
+
+    logged = capsys.readouterr().out
+    assert "Secret frogs" in logged
+    assert "message_react failed [handler=message_react channel_id=C" in logged
     (span,) = spans.get_finished_spans()
     assert span.status.description == "ValueError"
     assert "Secret" not in span.to_json()

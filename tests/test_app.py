@@ -1,6 +1,7 @@
 import asyncio
 
 import pytest
+import stoat
 
 from bot import app
 from bot.app import ConnectionEnded, run_until_stopped
@@ -70,9 +71,16 @@ def test_invalid_settings_stop_the_bot_with_a_clear_message(monkeypatch):
         app.main()
 
 
-def test_an_error_that_stops_the_bot_is_logged(monkeypatch, caplog):
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (ConnectionEnded(), "ConnectionEnded"),
+        (stoat.AuthenticationError({}), "Stoat rejected STOAT_BOT_TOKEN"),
+    ],
+)
+def test_an_error_that_stops_the_bot_is_logged(monkeypatch, caplog, error, expected):
     async def fail(settings):
-        raise ConnectionEnded
+        raise error
 
     monkeypatch.setattr(app, "load_settings", lambda environ: SETTINGS)
     monkeypatch.setattr(app, "configure_logging", lambda level: None)
@@ -82,4 +90,4 @@ def test_an_error_that_stops_the_bot_is_logged(monkeypatch, caplog):
         app.main()
 
     assert stopped.value.code == 1
-    assert "ConnectionEnded" in caplog.text
+    assert expected in caplog.text

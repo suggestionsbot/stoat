@@ -9,6 +9,7 @@ from sqlmodel import select
 
 from bot import client as client_module
 from bot.database import create_session
+from bot.logs import configure_logging
 from bot.models import ServerConfig, Suggestion, SuggestionState
 from bot.platform.errors import PlatformError
 from bot.services import clean_up as clean_up_module
@@ -163,14 +164,18 @@ async def test_a_server_stoat_cannot_check_is_kept(bot, platform, monkeypatch):
     assert [row.server_id for row in await get_suggestions(bot)] == [kept]
 
 
-async def test_a_failure_does_not_stop_the_next_run(bot, platform, monkeypatch, caplog):
+@pytest.mark.usefixtures("restore_logging")
+async def test_a_failure_does_not_stop_the_next_run(bot, platform, monkeypatch, capsys):
     answers = AsyncMock(side_effect=[Crash, False])
     monkeypatch.setattr(platform, "is_in_server", answers)
     await add_servers(bot, server=EXPIRED)
 
+    configure_logging("ERROR")
+
     await clean_up(bot, days=2)
 
-    assert "The daily clean up failed" in caplog.text
+    logged = capsys.readouterr().out
+    assert "The daily clean up failed [handler=clean_up]" in logged
     assert await get_removed(bot) == {}
 
 

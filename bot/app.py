@@ -41,7 +41,8 @@ def main() -> None:
         asyncio.run(run_bot(settings))
 
     except stoat.AuthenticationError:
-        sys.exit("Stoat rejected STOAT_BOT_TOKEN")
+        log.critical("Stoat rejected STOAT_BOT_TOKEN")
+        sys.exit(1)
 
     except KeyboardInterrupt:
         log.info("Stopped")

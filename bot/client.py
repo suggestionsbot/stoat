@@ -121,17 +121,18 @@ class SuggestionsBot(commands.Bot):
 
     async def clean_up_daily(self) -> None:
         while True:
-            try:
-                with track("clean_up"):
+            with track("clean_up"):
+                try:
                     async with (
                         self.manager.enter_context(Contexts.ROOT),
                         self.manager.enter_context(HANDLER_CONTEXT),
                     ):
                         await run_clean_up()
 
-            except Exception:
-                # Anything that got past here would stop it for good
-                log.exception("The daily clean up failed")
+                except Exception as error:
+                    # Anything that got past here would stop it for good
+                    record_failure(error)
+                    log.exception("The daily clean up failed")
 
             await asyncio.sleep(CLEAN_UP_INTERVAL)
 
@@ -241,6 +242,11 @@ class SuggestionsBot(commands.Bot):
             except DATABASE_ERRORS as error:
                 record_failure(error)
                 log.warning("%s failed: %s", name, error)
+
+            except Exception as error:
+                # stoat.py would log it too late to say what it was about
+                record_failure(error)
+                log.exception("%s failed", name)
 
     def dispatch(self, event: stoat.BaseEvent, /) -> asyncio.Task[None]:
         if isinstance(event, commands.CommandErrorEvent) and not is_expected(event.error):
