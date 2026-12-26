@@ -3,7 +3,7 @@ import { Code, LinkButton } from "@astrojs/starlight/components";
 
 const steps = [
   {
-    command: "s!suggest Add a book club channel",
+    command: "s!suggest Add a book club",
     title: "Someone suggests",
     text: "The bot posts their idea as a card in the channel you picked.",
   },
@@ -88,6 +88,11 @@ docker compose up -d --build`;
       <a href="/data/">See what it stores</a>
       <a href="/support/">Get help</a>
     </p>
+  </section>
+
+  <section class="invite">
+    <h2>Add it to your server</h2>
+    <LinkButton href="https://stoat.chat/bot/01MANMN6VC6DYM40EMM0YB371A">Invite the bot</LinkButton>
   </section>
 </div>
 
@@ -179,6 +184,33 @@ docker compose up -d --build`;
     margin-right: 1.5rem;
     padding-block: 0.4rem;
     color: var(--sl-color-text-accent);
+  }
+
+  .invite {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    background: var(--brand);
+    box-shadow: 0 0 0 100vmax var(--brand);
+    clip-path: inset(0 -100vmax);
+  }
+
+  .invite h2 {
+    color: var(--brand-ink);
+  }
+
+  .invite :global(a) {
+    min-height: 2.75rem;
+    margin: 0;
+    color: #fff;
+    background: var(--brand-ink);
+    border-color: var(--brand-ink);
+  }
+
+  .invite :global(a:hover) {
+    background: #4a2a06;
   }
 
   @media (min-width: 60rem) {
