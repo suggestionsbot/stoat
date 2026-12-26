@@ -52,6 +52,33 @@ server. The [setup guide](/guides/setup/) covers the rest.
 The bot and its database can each use up to 256 MB of memory. If `docker stats` shows the bot close to that, raise its
 `mem_limit` in `compose.yaml` and run the same command again.
 
+## Send logs and traces to a monitoring service
+
+This is optional, and off unless you turn it on. The bot can send its logs, traces and metrics to any service that accepts
+OpenTelemetry over HTTP, such as Grafana Cloud. That includes the IDs and names of people who use the bot, so check that
+you're happy for the service to hold them. [Your data](/data/#logs-and-telemetry) lists what is sent.
+
+1. Get the service's OpenTelemetry (OTLP) address and login. In Grafana Cloud, open your stack in the
+   [Cloud Portal](https://grafana.com/profile/org), find the **OpenTelemetry** tile and choose **Configure**. Create a token
+   there, and it shows you both.
+2. Add these to `.env`, with your own values:
+
+   ```sh
+   OTEL_ENABLED=true
+   OTEL_EXPORTER_OTLP_ENDPOINT=https://otlp-gateway-your-region.grafana.net/otlp
+   OTEL_EXPORTER_OTLP_HEADERS=Authorization=Basic%20your-key
+   ```
+
+   Keep the `%20`. If the service gives you `Basic your-key`, replace the space with it. Leave the headers line out if the
+   service has no login.
+3. Run `docker compose up -d` to restart the bot with the new settings.
+4. Run `s!help` in your server, then look in the service for `suggestions-stoat`. Metrics can take a minute to arrive.
+
+If nothing arrives, look for errors in `docker compose logs bot`. If the service runs on the same computer as the bot,
+don't use `localhost` in its address, as inside the container that means the bot itself.
+
+The [settings page](/hosting/settings/#telemetry) has more detail.
+
 ## Update it
 
 ```sh
