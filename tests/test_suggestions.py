@@ -10,7 +10,7 @@ from bot.commands.permissions import Permission
 from bot.models import SuggestionState
 from bot.platform.errors import ForbiddenError, MissingError, PlatformError
 from bot.services import suggestions as suggestion_service
-from bot.services.votes import DOWN, UP, VOTE_EMOJI
+from bot.services.votes import DOWN, UP, VOTE_EMOJI, VoteService
 from bot.text import errors as error_text
 from bot.text import suggestions as suggestion_text
 from tests.servers import (
@@ -172,6 +172,31 @@ async def test_voting_the_other_way_replaces_the_first_vote(bot, member, platfor
     await vote(bot, platform, "VOTER", UP)
     assert platform.reactions["CARD 1", UP] == {"FAN", "VOTER"}
     assert platform.reactions["CARD 1", DOWN] == set()
+
+
+async def test_changing_a_vote_while_stoat_is_busy_keeps_the_new_one(
+    bot, member, platform, monkeypatch
+):
+    await run(bot, member, "s!suggest Frogs")
+    remove_vote = platform.remove_vote
+    is_free = asyncio.Event()
+
+    async def wait_for_rate_limit(*args):
+        await is_free.wait()
+        await remove_vote(*args)
+
+    monkeypatch.setattr(platform, "remove_vote", wait_for_rate_limit)
+    votes = []
+    for emoji in (UP, DOWN, UP, UP, DOWN):
+        votes.append(asyncio.create_task(vote(bot, platform, "VOTER", emoji)))
+        await asyncio.wait(votes, timeout=0.1)
+
+    is_free.set()
+    await asyncio.wait(votes)
+
+    assert platform.reactions["CARD 1", UP] == set()
+    assert platform.reactions["CARD 1", DOWN] == {"VOTER"}
+    assert VoteService.removals == {}
 
 
 async def test_votes_on_a_resolved_suggestion_are_undone(bot, member, platform):

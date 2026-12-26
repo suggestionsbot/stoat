@@ -1,5 +1,6 @@
+import asyncio
 import logging
-from typing import Final
+from typing import ClassVar, Final
 
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -18,6 +19,9 @@ OPPOSITE: Final = {UP: DOWN, DOWN: UP}
 
 
 class VoteService:
+    # Shared, as each vote gets its own service. Holds the message, user and emoji
+    removals: ClassVar[dict[tuple[str, str, str], asyncio.Task[None] | None]] = {}
+
     def __init__(self, session: AsyncSession, platform: Platform) -> None:
         self.session = session
         self.platform = platform
@@ -36,6 +40,15 @@ class VoteService:
         suggestion_id, channel_id, state = suggestion
         add_ids(suggestion_id=suggestion_id)
         unwanted = OPPOSITE[emoji] if state == SuggestionState.PENDING else emoji
+        for each in (emoji, unwanted):
+            earlier = self.removals.pop((message_id, user_id, each), None)
+            if earlier is not None:
+                # They voted again while it waited for a rate limit, so it could now
+                # take away the new vote
+                earlier.cancel()
+
+        removal = (message_id, user_id, unwanted)
+        self.removals[removal] = task = asyncio.current_task()
         try:
             await self.platform.remove_vote(channel_id, message_id, user_id, unwanted)
 
@@ -46,3 +59,7 @@ class VoteService:
         except PlatformError as error:
             # At debug, as a missing permission would log this for every vote
             log.debug("Couldn't remove a vote on message %s: %s", message_id, error)
+
+        finally:
+            if self.removals.get(removal) is task:
+                del self.removals[removal]
