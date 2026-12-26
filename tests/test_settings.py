@@ -45,6 +45,7 @@ def test_database_url_uses_asyncpg(scheme):
         ("DATABASE_URL", ""),
         ("DATABASE_URL", "mysql://user:secret-password@localhost/db"),
         ("DATABASE_URL", "postgresql://user:secret:p@ss:secret@localhost/db"),
+        ("DATABASE_URL", f"{REQUIRED['DATABASE_URL']}?channel_binding=require"),
         ("DEFAULT_PREFIX", "a b"),
         ("STOAT_WS_URL", "wss://events.example.com"),
         ("STOAT_API_URL", "https://api.example.com"),

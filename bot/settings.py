@@ -47,6 +47,11 @@ def read_database_url(environ: Mapping[str, str]) -> str:
         msg = "DATABASE_URL must start with postgresql://"
         raise InvalidSettings(msg)
 
+    if "channel_binding" in parsed.query:
+        # Some hosted databases add it. Ignoring it would drop a check they asked for
+        msg = "DATABASE_URL can't use channel_binding, as asyncpg doesn't support it"
+        raise InvalidSettings(msg)
+
     parsed = parsed.set(drivername="postgresql+asyncpg")
     if "sslmode" in parsed.query:
         # Hosted databases use this name, but asyncpg calls it ssl

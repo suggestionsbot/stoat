@@ -40,6 +40,8 @@ The bot needs Postgres. Set `DATABASE_URL` in this format:
 postgresql://user:password@localhost:5432/suggestions
 ```
 
+If your provider's address includes `channel_binding`, remove that option, as the bot can't use it.
+
 Special characters in the password must be URL encoded. The `compose.yaml` in the repo always uses its own database, so
 change it there if you use Compose.
 
