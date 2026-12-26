@@ -69,8 +69,8 @@ The default prefix is `s!`. Servers can change it, and mentioning the bot always
 - Log every command at debug with the user's ID and display name, the server ID, and the sID if there is one. For staff
   commands this records who approved, rejected or changed a note. Never log the text, reason or note.
 - Delete the bot's own answers once there has been time to read them: after 30 seconds, or longer for long ones, at 10
-  characters a second. Keep unexpected errors, as people need the reference to report them, and answers in DMs. Answers
-  stay if the bot stops before deleting them.
+  characters a second. Keep `help`, unexpected errors, as people need the reference to report them, and answers in DMs.
+  Answers stay if the bot stops before deleting them.
 - Answer with a normal message. A Stoat reply would point to the command message, which is about to be deleted.
 
 **Replying instead of typing the sID:** staff can leave out the sID on `approve`, `reject`, `note` and `removenote` by

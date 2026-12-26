@@ -213,13 +213,14 @@ async def send_and_wait(client, monkeypatch, message, error=None):
     return answer
 
 
-async def test_answers_are_deleted(client, monkeypatch):
+async def test_help_is_kept(client, monkeypatch):
     answer = await send_and_wait(client, monkeypatch, create_message())
 
-    answer.delete.assert_awaited_once()
+    answer.delete.assert_not_awaited()
 
 
 async def test_answers_in_dms_are_kept(client, monkeypatch):
+    use_as_help(monkeypatch, client, fail_with(ExpectedError("Too long")))
     message = create_message(server_id="")
 
     answer = await send_and_wait(client, monkeypatch, message)
@@ -227,7 +228,7 @@ async def test_answers_in_dms_are_kept(client, monkeypatch):
     answer.delete.assert_not_awaited()
 
 
-async def test_only_unexpected_errors_are_kept(client, monkeypatch):
+async def test_answers_are_deleted_apart_from_unexpected_errors(client, monkeypatch):
     use_as_help(monkeypatch, client, fail_with(ExpectedError("Too long")))
     expected = await send_and_wait(client, monkeypatch, create_message())
     use_as_help(monkeypatch, client, fail_with(RuntimeError))
@@ -238,6 +239,7 @@ async def test_only_unexpected_errors_are_kept(client, monkeypatch):
 
 
 async def test_failing_to_delete_an_answer_is_only_logged(client, monkeypatch, caplog):
+    use_as_help(monkeypatch, client, fail_with(ExpectedError("Too long")))
     await send_and_wait(client, monkeypatch, create_message(), create_http_error())
 
     assert "Couldn't delete an answer" in caplog.text

@@ -39,5 +39,5 @@ You can reply to a suggestion's card instead of typing its ID.
 When a command works, the bot deletes the message you typed. If something goes wrong it leaves your message there, so you
 can fix it and try again.
 
-The bot also deletes its own answers in servers, after 30 seconds or longer if there is a lot to read. It keeps answers in
-direct messages, and errors with a reference for you to report.
+The bot also deletes its own answers in servers, after 30 seconds or longer if there is a lot to read. It keeps the
+answer to `s!help`, answers in direct messages, and errors with a reference for you to report.
