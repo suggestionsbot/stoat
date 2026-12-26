@@ -53,6 +53,7 @@ The bot and its database can each use up to 256 MB of memory. If `docker stats` 
 
 ```sh
 git pull
+docker compose pull
 docker compose up -d
 ```
 

@@ -1,7 +1,7 @@
 # Runs the released bot. To build it from this folder instead, use compose.dev.yaml
 services:
   bot:
-    image: ghcr.io/suggestionsbot/stoat:0.1.0-beta
+    image: ghcr.io/suggestionsbot/stoat:latest
     restart: unless-stopped
     mem_limit: 256m
     cpus: 1
