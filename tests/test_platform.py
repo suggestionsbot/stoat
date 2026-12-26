@@ -108,3 +108,16 @@ async def test_dms_go_to_the_persons_own_channel():
     assert call is not None
     assert call.args == ("DM",)
     assert call.kwargs.keys() == {"embeds"}
+
+
+async def test_only_not_found_means_the_bot_left_a_server():
+    get_server = AsyncMock()
+    platform = create_platform(get_server=get_server)
+    assert await platform.is_in_server("SERVER") is True
+
+    get_server.side_effect = create_error(stoat.NotFound, 404)
+    assert await platform.is_in_server("SERVER") is False
+
+    get_server.side_effect = create_error(stoat.Forbidden, 403)
+    with pytest.raises(PlatformError):
+        await platform.is_in_server("SERVER")

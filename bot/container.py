@@ -7,6 +7,7 @@ from bot.client import HANDLER_CONTEXT, SuggestionsBot
 from bot.database import create_engine, create_session
 from bot.platform.messages import Platform
 from bot.services.authors import AuthorService
+from bot.services.clean_up import CleanUpService
 from bot.services.config import ConfigService
 from bot.services.deletions import DeletionService
 from bot.services.notes import NoteService
@@ -35,6 +36,7 @@ def create_manager(settings: Settings) -> DependencyInjectionManager:
     handler.register_factory(ResolveService)
     handler.register_factory(NoteService)
     handler.register_factory(DeletionService)
+    handler.register_factory(CleanUpService)
     return manager
 
 

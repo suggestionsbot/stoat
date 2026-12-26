@@ -74,6 +74,17 @@ class Platform:
 
         return False
 
+    async def is_in_server(self, server_id: str) -> bool:
+        try:
+            async with translate_errors(REQUEST_TIMEOUT):
+                await self.http.get_server(server_id)
+
+        except MissingError:
+            # Stoat also says this if the server exists but the bot isn't in it
+            return False
+
+        return True
+
     async def count_votes(
         self, channel_id: str, message_id: str, emoji: Sequence[str]
     ) -> list[int]:

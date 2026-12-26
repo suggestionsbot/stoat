@@ -23,6 +23,7 @@ class FakePlatform:
         self.errors = {}
         self.dms = []
         self.is_channel_gone = True
+        self.servers = set()
         self.crash_before = None
         self.crash_after = None
 
@@ -82,6 +83,9 @@ class FakePlatform:
 
     async def is_channel_deleted(self, channel_id):
         return await self.call("is_channel_deleted", lambda: self.is_channel_gone)
+
+    async def is_in_server(self, server_id):
+        return await self.call("is_in_server", lambda: server_id in self.servers)
 
     async def count_votes(self, channel_id, message_id, emoji):
         def count():

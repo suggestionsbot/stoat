@@ -19,6 +19,13 @@ class FakeClient:
         if self.stays_connected:
             await asyncio.Event().wait()
 
+    async def clean_up_daily(self):
+        try:
+            await asyncio.Event().wait()
+
+        finally:
+            self.calls.append("stop clean up")
+
     async def finish_running_commands(self, timeout):
         self.calls.append("finish commands")
 
@@ -32,7 +39,7 @@ async def test_a_stop_signal_finishes_commands_then_closes(monkeypatch):
 
     await asyncio.wait_for(run_until_stopped(client), timeout=5)  # ty: ignore[invalid-argument-type]
 
-    assert client.calls == ["finish commands", "close"]
+    assert client.calls == ["stop clean up", "finish commands", "close"]
 
 
 @pytest.mark.parametrize(
@@ -48,7 +55,7 @@ async def test_losing_the_connection_for_good_is_an_error(client, expected, monk
     with pytest.raises(expected):
         await asyncio.wait_for(run_until_stopped(client), timeout=5)
 
-    assert client.calls == ["finish commands", "close"]
+    assert client.calls == ["stop clean up", "finish commands", "close"]
 
 
 def test_invalid_settings_stop_the_bot_with_a_clear_message(monkeypatch):
