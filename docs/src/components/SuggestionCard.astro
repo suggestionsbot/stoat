@@ -109,7 +109,10 @@ import BotCard from "./BotCard.astro";
     color: #e8e6e3;
     background: #1d1c1b;
     border-radius: 1rem;
-    box-shadow: 0 1.5rem 3rem -1rem #2413008c;
+    /* The thin line keeps its edge visible on a dark page */
+    box-shadow:
+      0 0 0 1px #ffffff1f,
+      0 1.5rem 3rem -1rem #2413008c;
     font-size: 0.95rem;
     line-height: 1.45;
   }

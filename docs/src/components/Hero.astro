@@ -31,10 +31,10 @@ const isLanding = Astro.url.pathname === "/";
     gap: 2.5rem;
     align-items: center;
     padding-block: clamp(2rem, 6vw, 5rem);
-    color: var(--brand-ink);
-    background: var(--brand);
+    color: var(--band-ink);
+    background: var(--band);
     /* Reaches the edges of the screen without causing sideways scrolling */
-    box-shadow: 0 0 0 100vmax var(--brand);
+    box-shadow: 0 0 0 100vmax var(--band);
     clip-path: inset(-1.5rem -100vmax 0);
   }
 
@@ -63,21 +63,22 @@ const isLanding = Astro.url.pathname === "/";
   .actions :global(a) {
     min-height: 2.75rem;
     margin: 0;
-    color: var(--brand-ink);
-    border: 2px solid var(--brand-ink);
+    color: var(--band-ink);
+    border: 2px solid var(--band-ink);
   }
 
   .actions :global(a:hover) {
-    background: #24130026;
+    background: color-mix(in srgb, var(--band-ink) 15%, transparent);
   }
 
   .actions :global(a.primary) {
-    color: #fff;
-    background: var(--brand-ink);
+    color: var(--button-ink);
+    background: var(--button);
+    border-color: var(--button);
   }
 
   .actions :global(a.primary:hover) {
-    background: #4a2a06;
+    background: var(--button-hover);
   }
 
   @media (min-width: 60rem) {

@@ -225,26 +225,26 @@ const steps = [
     justify-content: space-between;
     gap: 1.5rem;
     padding-bottom: 0;
-    background: var(--brand);
+    background: var(--band-end);
     /* Reaches the bottom of the page too, over the space Starlight leaves there */
-    box-shadow: 0 0 0 100vmax var(--brand);
+    box-shadow: 0 0 0 100vmax var(--band-end);
     clip-path: inset(0 -100vmax -100vmax);
   }
 
   .invite h2 {
-    color: var(--brand-ink);
+    color: var(--band-ink);
   }
 
   .invite :global(a) {
     min-height: 2.75rem;
     margin: 0;
-    color: #fff;
-    background: var(--brand-ink);
-    border-color: var(--brand-ink);
+    color: var(--button-ink);
+    background: var(--button);
+    border-color: var(--button);
   }
 
   .invite :global(a:hover) {
-    background: #4a2a06;
+    background: var(--button-hover);
   }
 
   @media (min-width: 60rem) {

@@ -5,6 +5,13 @@
   --sl-color-accent: #b87310;
   --sl-color-accent-high: #ffc874;
   --panel: #232428;
+  /* The top and bottom of the landing page */
+  --band: var(--sl-color-black);
+  --band-end: var(--panel);
+  --band-ink: #fff;
+  --button: var(--brand);
+  --button-ink: var(--brand-ink);
+  --button-hover: #f0ad49;
 }
 
 :root[data-theme="light"] {
@@ -12,6 +19,12 @@
   --sl-color-accent: #8a5200;
   --sl-color-accent-high: #4f2f00;
   --panel: #f3f1ee;
+  --band: #ffd663;
+  --band-end: var(--band);
+  --band-ink: var(--brand-ink);
+  --button: var(--brand-ink);
+  --button-ink: #fff;
+  --button-hover: #4a2a06;
 }
 
 h1,
