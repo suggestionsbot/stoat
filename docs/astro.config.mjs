@@ -44,7 +44,7 @@ export default defineConfig({
           ],
         },
         { label: "Hosting it yourself", items: ["hosting/install", "hosting/settings"] },
-        { label: "About", items: ["data", "support"] },
+        { label: "About", items: ["support", "data", "privacy", "terms"] },
       ],
     }),
   ],

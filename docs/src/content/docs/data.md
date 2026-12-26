@@ -53,4 +53,5 @@ Cloud keeps all of it for 14 days.
 Our server also has a copy of the logs, without the debug logs. It stays until we replace the bot's container, which
 happens with each update.
 
-To ask about your data or have it deleted, [contact us on Discord](https://suggestions.gg/contact).
+To ask about your data or have it deleted, [contact us on Discord](https://suggestions.gg/contact). Our
+[privacy policy](/privacy/) covers the public bot and this website.
