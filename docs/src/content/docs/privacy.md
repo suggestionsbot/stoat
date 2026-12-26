@@ -50,6 +50,8 @@ We use this information to:
 We don't sell your information. We only share it with the companies that help us run the Service, or when the law requires
 it:
 
+- **Hetzner** hosts the bot's server and database, with the data stored in Europe. See its
+  [privacy policy](https://www.hetzner.com/legal/privacy-policy/).
 - **Grafana Labs** stores our logs and telemetry in Grafana Cloud. See its
   [privacy policy](https://grafana.com/legal/privacy-policy/).
 - **Cloudflare** hosts this website. See its [privacy policy](https://www.cloudflare.com/privacypolicy/).
@@ -71,10 +73,9 @@ These companies may store or handle information in other countries, under their 
 The clean up runs once a day, so deleting something can take a day longer. Messages the bot has posted in Stoat stay until
 someone deletes them there.
 
-## Asking about your data
+## Having your data deleted
 
-You can ask for a copy of your data, or ask us to correct or delete it.
-[Contact us on Discord](https://suggestions.gg/contact) with your Stoat user ID.
+You can ask us to delete your data. [Contact us on Discord](https://suggestions.gg/contact) with your Stoat user ID.
 
 ## Security
 
