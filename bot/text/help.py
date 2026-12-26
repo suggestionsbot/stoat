@@ -18,11 +18,6 @@ CONFIG_COMMANDS = {
     "config prefix <prefix>": "Changes my prefix",
 }
 
-AI_NOTICE = (
-    "This bot is an experiment in AI-assisted development. AI writes much of the code, "
-    "and a human supervises it. Suggestions for Discord is a separate project."
-)
-
 
 def describe_commands(prefix: str) -> str:
     return "\n".join(
@@ -41,7 +36,5 @@ def describe_commands(prefix: str) -> str:
             f"**Report a bug:** {links.ISSUES}",
             f"**Questions and ideas:** {links.DISCUSSIONS}",
             f"**Source code:** {links.SOURCE_CODE}",
-            "",
-            AI_NOTICE,
         ]
     )

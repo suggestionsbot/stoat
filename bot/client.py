@@ -12,6 +12,7 @@ from stoat.ext import commands
 
 from bot.cache.config import ConfigCache
 from bot.commands import ALL_COMMANDS
+from bot.commands.help import show_help
 from bot.commands.permissions import check_bot_can_answer
 from bot.commands.replies import ERROR_COLOUR, reply
 from bot.connection import HeartbeatAdapter, QueueingHTTPClient, ReconnectingShard
@@ -281,7 +282,8 @@ class SuggestionsBot(commands.Bot):
     async def on_command_completion(
         self, event: commands.CommandCompletionEvent, /
     ) -> None:
-        await delete_command_message(event.context.message)
+        if event.context.command is not show_help:
+            await delete_command_message(event.context.message)
 
     async def on_command_error(self, event: commands.CommandErrorEvent, /) -> None:
         await reply_to_error(event.context, event.error)
@@ -313,6 +315,7 @@ def is_expected(error: commands.CommandError) -> bool:
 
 async def reply_to_error(context: commands.Context, error: commands.CommandError) -> None:
     cause = get_cause(error)
+    is_kept = False
     if isinstance(cause, ExpectedError):
         title, description = error_text.EXPECTED_TITLE, cause.message
         log.debug("Refused %s: %s", context.command, cause.message)
@@ -333,9 +336,11 @@ async def reply_to_error(context: commands.Context, error: commands.CommandError
         )
         title = error_text.UNEXPECTED_TITLE
         description = error_text.describe_unexpected_error(reference)
+        # They need the reference to report it
+        is_kept = True
 
     try:
-        await reply(context, title, description, colour=ERROR_COLOUR)
+        await reply(context, title, description, colour=ERROR_COLOUR, is_kept=is_kept)
 
     except REQUEST_ERRORS as reply_error:
         log.log(

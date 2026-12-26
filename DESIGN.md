@@ -64,10 +64,13 @@ The default prefix is `s!`. Servers can change it, and mentioning the bot always
 - Channels can be given as a mention, an ID or a name. Only look in the current server, and ask for a mention if two
   channels share the name.
 - Once a command succeeds and the bot has answered, delete the user's command message. If that fails, log it without the
-  content and carry on. Leave the message if the command fails, so the user can fix it and try again. Skip this in DMs,
-  as the bot can't delete other people's messages there.
+  content and carry on. Leave the message if the command fails, so the user can fix it and try again. Skip this for
+  `help`, whose answer stays too, and in DMs, as the bot can't delete other people's messages there.
 - Log every command at debug with the user's ID and display name, the server ID, and the sID if there is one. For staff
   commands this records who approved, rejected or changed a note. Never log the text, reason or note.
+- Delete the bot's own answers once there has been time to read them: after 30 seconds, or longer for long ones, at 10
+  characters a second. Keep `help`, unexpected errors, as people need the reference to report them, and answers in DMs.
+  Answers stay if the bot stops before deleting them.
 - Answer with a normal message. A Stoat reply would point to the command message, which is about to be deleted.
 
 **Replying instead of typing the sID:** staff can leave out the sID on `approve`, `reject`, `note` and `removenote` by
@@ -394,7 +397,7 @@ Git, but the final image doesn't.
   private vulnerability reports.
 - **`SECURITY.md`:** copy v4's, change the branch to `main`, and say that self-hosters must update to get fixes.
 - **Support:** GitHub Issues for bugs and Discussions for questions. The maintainer isn't on Stoat often.
-- **AI notice** for the README, docs and `help`: "This bot is an experiment in AI-assisted development. AI writes much of
+- **AI notice** for the README and docs: "This bot is an experiment in AI-assisted development. AI writes much of
   the code, and a human supervises it. Suggestions for Discord is a separate project."
 
 The bot needs these permissions: view channel, read message history, send messages, send embeds, react, manage messages,
