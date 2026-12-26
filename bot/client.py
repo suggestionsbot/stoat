@@ -310,6 +310,7 @@ def is_expected(error: commands.CommandError) -> bool:
 
 async def reply_to_error(context: commands.Context, error: commands.CommandError) -> None:
     cause = get_cause(error)
+    is_kept = False
     if isinstance(cause, ExpectedError):
         title, description = error_text.EXPECTED_TITLE, cause.message
 
@@ -327,9 +328,11 @@ async def reply_to_error(context: commands.Context, error: commands.CommandError
         )
         title = error_text.UNEXPECTED_TITLE
         description = error_text.describe_unexpected_error(reference)
+        # They need the reference to report it
+        is_kept = True
 
     try:
-        await reply(context, title, description, colour=ERROR_COLOUR)
+        await reply(context, title, description, colour=ERROR_COLOUR, is_kept=is_kept)
 
     except REQUEST_ERRORS as reply_error:
         log.warning(

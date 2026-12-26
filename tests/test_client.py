@@ -1,6 +1,7 @@
 import asyncio
 import logging
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock, PropertyMock
 
 import linkd
@@ -13,6 +14,7 @@ from stoat.ext import commands
 from bot import client as client_module
 from bot.cache.config import CachedConfig, ConfigCache
 from bot.client import SuggestionsBot
+from bot.commands import replies
 from bot.commands.injection import inject
 from bot.container import create_manager
 from bot.errors import ExpectedError
@@ -194,6 +196,63 @@ async def test_without_send_embeds_the_answer_is_plain_text_and_asks_for_it(clie
     assert content.startswith(f"**{help_text.TITLE}**\n`s!help` Shows this message")
     assert content.endswith(error_text.MISSING_SEND_EMBEDS)
     message.delete.assert_awaited_once()
+
+
+async def send_and_wait(client, monkeypatch, message, error=None):
+    """Return the bot's answer after giving it the chance to delete it."""
+    monkeypatch.setattr(replies, "SHORTEST_STAY", 0)
+    monkeypatch.setattr(replies, "READING_SPEED", float("inf"))
+    answer = SimpleNamespace(delete=AsyncMock(side_effect=error))
+    message.channel.send.return_value = answer
+    earlier = set(replies.deletions)
+    await send(client, message)
+    if new := replies.deletions - earlier:
+        await asyncio.wait(new, timeout=5)
+
+    message.channel.send.assert_awaited_once()
+    return answer
+
+
+async def test_answers_are_deleted(client, monkeypatch):
+    answer = await send_and_wait(client, monkeypatch, create_message())
+
+    answer.delete.assert_awaited_once()
+
+
+async def test_answers_in_dms_are_kept(client, monkeypatch):
+    message = create_message(server_id="")
+
+    answer = await send_and_wait(client, monkeypatch, message)
+
+    answer.delete.assert_not_awaited()
+
+
+async def test_only_unexpected_errors_are_kept(client, monkeypatch):
+    use_as_help(monkeypatch, client, fail_with(ExpectedError("Too long")))
+    expected = await send_and_wait(client, monkeypatch, create_message())
+    use_as_help(monkeypatch, client, fail_with(RuntimeError))
+    unexpected = await send_and_wait(client, monkeypatch, create_message())
+
+    expected.delete.assert_awaited_once()
+    unexpected.delete.assert_not_awaited()
+
+
+async def test_failing_to_delete_an_answer_is_only_logged(client, monkeypatch, caplog):
+    await send_and_wait(client, monkeypatch, create_message(), create_http_error())
+
+    assert "Couldn't delete an answer" in caplog.text
+
+
+@pytest.mark.parametrize(("length", "delay"), [(10, 30), (300, 30), (900, 90)])
+async def test_long_answers_stay_for_longer(monkeypatch, length, delay):
+    delete_later = AsyncMock()
+    monkeypatch.setattr(replies, "delete_later", delete_later)
+    message = create_message()
+    context: Any = SimpleNamespace(message=message, channel=message.channel)
+
+    await replies.reply(context, "Title", "a" * length)
+
+    delete_later.assert_called_once_with(message.channel.send.return_value, delay)
 
 
 async def test_being_unable_to_reply_is_only_logged(client, caplog):
