@@ -53,7 +53,10 @@ removed, unless you [limit their size](https://docs.docker.com/engine/logging/co
 Each line about a command or event ends with the IDs of the server, channel, user and suggestion involved.
 
 At `DEBUG`, the logs also show who ran each command, with their name, and why the bot refused one. Look there too if a
-server hasn't given the bot a permission it needs. They never include what people wrote in suggestions, reasons or notes.
+server hasn't given the bot a permission it needs.
+
+The bot doesn't log what people write in suggestions, reasons or notes. The one exception is an unexpected error, where
+the details could include text from the command that failed.
 
 ## Telemetry
 
